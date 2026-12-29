@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title><%= manifest?.name || 'Animes' %> · Configure</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <%- include('./critical_styles', { nonce }); %>
+</head>
+
+<body>
+  <main>
+    <header class="top glass">
+      <img src="/logo.svg" alt="">
+      <div class="id">
+        <h1><%= manifest?.name || 'Animes' %> <span class="chip ver">v<%= manifest?.version %></span></h1>
+        <p data-i18n="desc"><%= manifest?.description %></p>
+      </div>
+      <div class="sumwrap">
+        <button type="button" class="chip retry" id="checkStatusBtn" data-i18n="checkSources">Check sources</button>
+        <button type="button" class="chip lang" id="langBtn" aria-label="Cambiar idioma / Switch language">ES</button>
+      </div>
+    </header>
+    <%- include('./content') %>
+    <footer><span><span data-i18n="foot">MIT licence</span> · <span id="checkedWrap"><% if (status) { %>Status checked at <time id="checked" datetime="<%= status.checkedAt %>" title="<%= status.checkedAt %>"><%= status.checkedAt.slice(11, 16) %> UTC</time><% } else { %>Status not checked yet<% } %></span></span></footer>
+  </main>
+</body>
+
+</html>

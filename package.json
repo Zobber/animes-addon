@@ -1,0 +1,43 @@
+{
+  "name": "animes-addon",
+  "version": "2.1.0",
+  "description": "Stremio/Nuvio addon with catalogs, metadata and streams of anime in Spanish, from several scrapers, with per-installation configuration",
+  "main": "index.js",
+  "scripts": {
+    "devStart": "nodemon dist/index.js",
+    "devStartApp": "nodemon dist/index.js --launch",
+    "devStartWeb": "nodemon dist/index.js --webLaunch",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node tools/prueba-config.mjs && node tools/prueba-disabled.mjs && node tools/prueba-audio.mjs && node tools/prueba-ssrf.mjs && node tools/prueba-redos.mjs && node tools/prueba-unpack.mjs && node tools/prueba-diskcache.mjs && node tools/prueba-cola.mjs && node tools/prueba-limite.mjs && node tools/prueba-streams.mjs && node tools/prueba-emparejamiento.mjs && node tools/prueba-orden.mjs && node tools/prueba-stream-ruta.mjs && node tools/prueba-salud.mjs && node tools/prueba-borde.mjs && node tools/prueba-qa-hardening.mjs && node tools/prueba-calendario-ids.mjs && node tools/prueba-status-cdn.mjs && node tools/prueba-titulos.mjs && node tools/prueba-amplificacion.mjs && node tools/prueba-coste-calendario.mjs"
+  },
+  "keywords": [
+    "stremio",
+    "node.js",
+    "express.js",
+    "japanese"
+  ],
+  "author": "Zobber",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "cheerio": "^1.1.2",
+    "dotenv": "^16.5.0",
+    "ejs": "^6.0.1",
+    "express": "^4.21.1",
+    "fuzzysort": "^3.1.0",
+    "undici": "^7.30.2"
+  },
+  "devDependencies": {
+    "@types/cheerio": "^0.22.35",
+    "@types/express": "^4.17.25",
+    "@types/node": "^26.6.6",
+    "nodemon": "^3.1.7",
+    "typescript": "^5.9.3",
+    "unpacker": "^1.0.1"
+  },
+  "private": true
+}

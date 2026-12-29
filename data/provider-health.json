@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-29T14:00:44.445Z",
+  "providers": {
+    "animeav1": {
+      "status": "ok",
+      "since": null,
+      "lastCheckedAt": "2026-12-29T14:00:05.146Z",
+      "consecutiveFailures": 0,
+      "consecutiveSuccesses": 2,
+      "lastError": null,
+      "consecutiveSlow": 0,
+      "metrics": {
+        "catalogMs": 8964,
+        "streamMs": 1348,
+        "catalogItems": 15
+      }
+    },
+    "henaojara": {
+      "status": "ok",
+      "since": null,
+      "lastCheckedAt": "2026-12-29T14:00:14.088Z",
+      "consecutiveFailures": 0,
+      "consecutiveSuccesses": 2,
+      "lastError": null,
+      "consecutiveSlow": 0,
+      "metrics": {
+        "catalogMs": 20358,
+        "streamMs": 1701,
+        "catalogItems": 135
+      }
+    },
+    "tioanime": {
+      "status": "ok",
+      "since": null,
+      "lastCheckedAt": "2026-12-29T14:00:21.375Z",
+      "consecutiveFailures": 0,
+      "consecutiveSuccesses": 2,
+      "lastError": null,
+      "consecutiveSlow": 0,
+      "metrics": {
+        "catalogMs": 8891,
+        "streamMs": 832,
+        "catalogItems": 22
+      }
+    },
+    "latanime": {
+      "status": "ok",
+      "since": null,
+      "lastCheckedAt": "2026-12-29T14:00:26.762Z",
+      "consecutiveFailures": 0,
+      "consecutiveSuccesses": 2,
+      "lastError": null,
+      "consecutiveSlow": 0,
+      "metrics": {
+        "catalogMs": 1455,
+        "streamMs": 859,
+        "catalogItems": 80
+      }
+    },
+    "jkanime": {
+      "status": "ok",
+      "since": "2026-12-08T14:01:52.579Z",
+      "lastCheckedAt": "2026-12-29T14:00:30.674Z",
+      "consecutiveFailures": 0,
+      "consecutiveSuccesses": 2,
+      "lastError": null,
+      "consecutiveSlow": 0,
+      "metrics": {
+        "catalogMs": 1554,
+        "streamMs": 1702,
+        "catalogItems": 44
+      }
+    },
+    "monoschinos": {
+      "status": "ok",
+      "since": null,
+      "lastCheckedAt": "2026-12-29T14:00:34.614Z",
+      "consecutiveFailures": 0,
+      "consecutiveSuccesses": 2,
+      "lastError": null,
+      "consecutiveSlow": 0,
+      "metrics": {
+        "catalogMs": 3105,
+        "streamMs": 2209,
+        "catalogItems": 173
+      }
+    }
+  }
+}

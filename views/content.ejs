@@ -1,0 +1,442 @@
+<%
+  const PROVIDERS = providers //the list lives in lib/providerStatus.ts
+  const list = (name) => (config?.get(name) || '').split(',').filter(Boolean)
+  const off = list('disabled'), onAir = list('onAirCatalogs')
+  const knownKeys = PROVIDERS.map((p) => p.k)
+  //Fork: preserve URL-only options when editing /:config/configure (e.g. providers= and disabled=apotoxin)
+  const keepSources = list('sources')
+  const keepProviders = list('providers')
+  const keepDisabledExtra = off.filter((k) => !knownKeys.includes(k))
+  const healthOff = (typeof healthDisabled !== 'undefined' && Array.isArray(healthDisabled)) ? healthDisabled : []
+  //Fork: show degraded distinctly (e.g. slow or non-2xx/non-403 status) instead of green Online
+  const stateOf = (p) => !p ? 'unknown' : p.state === 'down' ? 'offline' : p.state === 'degraded' ? 'degraded' : 'online'
+  const labelOf = (p) => !p ? 'Checking' : p.state === 'down' ? 'Offline' : p.state === 'degraded' ? 'Degraded' : 'Online'
+  const healthNote = 'Temporarily paused by automatic health checks.'
+  const audioPref = config?.get('audio') || '' //already normalised by ParseConfig; a value the select doesn't offer shows as "No preference"
+  //Fork: rows follow the source order (the user's, else the learned default); inert rows always go last
+  const rowOrder = order.concat(PROVIDERS.map((x) => x.k).filter((k) => !order.includes(k)))
+  const shown = rowOrder.map((k) => PROVIDERS.find((x) => x.k === k)).filter((x) => !unavailable.includes(x.k)).concat(PROVIDERS.filter((x) => unavailable.includes(x.k)))
+  const activeCount = shown.filter((x) => !unavailable.includes(x.k)).length
+  //Fork: values written raw into the script element below: JSON with "<" and the JS line separators escaped, so no
+  //string can close the script element or break the literal
+  const js = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
+%>
+<div class="panels">
+  <section class="glass" id="sources" aria-labelledby="h-src">
+    <h2 id="h-src" data-i18n="hSrc">Sources</h2>
+    <p data-i18n="srcDesc">Switch on the ones you want. “On Air” adds that source’s currently airing catalogue to your player. Use ▲ ▼ to set the priority: #1 comes first in the catalogues and in the stream list. Until you move one, the order follows what this server learns about each source.</p>
+    <p class="status-err" id="statusErr" role="status" hidden data-i18n="statusUnavailable">Could not check source status right now.</p>
+    <input type="hidden" id="order" value="<%= shown.filter((x) => !unavailable.includes(x.k)).map((x) => x.k).join(',') %>">
+    <div class="sr-only" id="orderLive" role="status" aria-live="polite"></div>
+    <% shown.forEach((pr, i) => { const p = status?.providers?.[pr.k] %>
+    <% const blocked = unavailable.includes(pr.k) %>
+    <% const pausedByHealth = !blocked && healthOff.includes(pr.k) && !keepProviders.includes(pr.k) %>
+    <div class="row<%= blocked ? ' blocked' : '' %>" data-provider="<%= pr.k %>"<% if (blocked) { %> data-blocked<% } %>>
+      <span class="pos" data-pos aria-hidden="true"><%= blocked ? '–' : '#' + (i + 1) %></span>
+      <label class="name" for="on-<%= pr.k %>"><input type="checkbox" role="switch" id="on-<%= pr.k %>" data-key="<%= pr.k %>"<%- blocked ? ' disabled aria-disabled="true"' : (off.includes(pr.k) ? '' : ' checked') %>><%= pr.n %></label>
+      <label class="opt" for="air-<%= pr.k %>"><input type="checkbox" id="air-<%= pr.k %>" data-key="<%= pr.k %>"<%- blocked ? ' disabled aria-disabled="true"' : (onAir.includes(pr.k) ? ' checked' : '') %>><span data-i18n="onAir">On Air</span></label>
+      <div class="mv" role="group" aria-label="<%= pr.n %> priority">
+        <% if (blocked) { %>
+        <button type="button" class="mvb" disabled aria-label="<%= pr.n %> cannot be moved up">▲</button>
+        <button type="button" class="mvb" disabled aria-label="<%= pr.n %> cannot be moved down">▼</button>
+        <% } else { %>
+        <button type="button" class="mvb" data-move="-1" aria-label="Move <%= pr.n %> up"<%= i === 0 ? ' disabled' : '' %>>▲</button>
+        <button type="button" class="mvb" data-move="1" aria-label="Move <%= pr.n %> down"<%= i === activeCount - 1 ? ' disabled' : '' %>>▼</button>
+        <% } %>
+      </div>
+      <% if (blocked) { %>
+      <div class="st unavailable"><span class="badge" data-i18n="unavailable">Unavailable</span></div>
+      <% } else { %>
+      <div class="st <%= pausedByHealth ? 'hdown' : stateOf(p) %>" data-st<% if (pausedByHealth) { %> data-health-off="1"<% } %>>
+        <span class="badge" data-label><%= pausedByHealth ? 'Paused' : labelOf(p) %></span>
+      </div>
+      <p class="subnote" data-err<%= (pausedByHealth || (p?.lastError && p.state === 'down')) ? '' : ' hidden' %>><%= pausedByHealth ? healthNote : (p?.state === 'down' && p?.lastError ? p.lastError : '') %></p>
+      <% } %>
+    </div>
+    <% }) %>
+  </section>
+
+  <section class="glass" id="prefs" aria-labelledby="h-pref">
+    <h2 id="h-pref" data-i18n="hPref">Preferences</h2>
+    <p data-i18n="prefDesc">Saved in the install URL.</p>
+    <div class="field">
+      <label for="hosters" data-i18n="hostersLbl">Hoster priority</label>
+      <input type="text" id="hosters" maxlength="120" placeholder="yourupload, mp4upload" value="<%= config?.get('hosters') || '' %>">
+      <small data-i18n="hostersHelp">Comma-separated priority list: the first match wins; unknown names are ignored.</small>
+    </div>
+    <div class="field">
+      <label for="audio" data-i18n="audioLbl">Audio priority</label>
+      <select id="audio">
+        <option value=""<%= audioPref === '' ? ' selected' : '' %> data-i18n="audioNone">No preference</option>
+        <option value="latino,castellano"<%= audioPref === 'latino,castellano' ? ' selected' : '' %> data-i18n="audioLatEsp">Latino first, then Castellano</option>
+        <option value="castellano,latino"<%= audioPref === 'castellano,latino' ? ' selected' : '' %> data-i18n="audioEspLat">Castellano first, then Latino</option>
+        <option value="latino"<%= audioPref === 'latino' ? ' selected' : '' %> data-i18n="audioLat">Latino first</option>
+        <option value="castellano"<%= audioPref === 'castellano' ? ' selected' : '' %> data-i18n="audioEsp">Castellano first</option>
+      </select>
+      <small data-i18n="audioHelp">Orders the links by dub language; none are removed. Sources that don't label their dub keep their place behind the chosen ones.</small>
+    </div>
+    <div class="field">
+      <label for="maxResults" data-i18n="maxLbl">Max results</label>
+      <input type="number" id="maxResults" min="1" max="30" step="1" placeholder="No limit" value="<%= config?.get('maxResults') || '' %>">
+    </div>
+    <div class="row single">
+      <label class="name" for="externalStreams"><input type="checkbox" id="externalStreams"<%= config?.get('externalStreams') == 'true' ? ' checked' : '' %>><span data-i18n="extLbl">Include external links (open in the browser)</span></label>
+    </div>
+  </section>
+</div>
+
+<div class="bar glass" id="install">
+  <label for="manifest_url" data-i18n="urlLbl">Your manifest URL</label>
+  <input type="text" id="manifest_url" readonly value="<%= origin %>/manifest.json">
+  <button type="button" class="btn" id="copyBtn" data-i18n="copyBtn">Copy URL</button>
+  <button type="button" class="btn subtle" id="testBtn" data-i18n="testBtn">Test manifest</button>
+  <button type="button" class="btn subtle" id="resetBtn" data-i18n="resetBtn">Reset</button>
+  <a id="installLink" class="btn main" href="<%= origin.replace(/^https?:\/\//, 'stremio://') %>/manifest.json" data-i18n="installBtn">Install</a>
+  <p class="note test-out" id="testResult" role="status" hidden></p>
+  <p class="note warn" id="noSources" role="status" hidden data-i18n="noSources">Every source is switched off: the addon will list no catalogues and no streams. Switch at least one on.</p>
+  <p class="note warn" id="configTooLong" role="status" hidden data-i18n="configTooLong">This settings segment exceeds the 500-character limit and would be ignored by the server. Shorten the hoster list or fewer options.</p>
+</div>
+
+<script nonce="<%= nonce %>">
+  (function () {
+    var $ = function (id) { return document.getElementById(id) }
+    var COOLDOWN_MS = 5000 //minimum interval between manual checks to avoid overloading the server or app
+    var keepSources = <%- js(keepSources) %> //opt-in sources already in this URL stay there
+    var keepProviders = <%- js(keepProviders) %> //providers= overrides already in this URL stay there
+    var keepDisabledExtra = <%- js(keepDisabledExtra) %> //URL-only disabled entries (e.g. apotoxin) stay there
+    var initialOrder = <%- js(shown.filter((x) => !unavailable.includes(x.k)).map((x) => x.k)) %>
+    var url = $('manifest_url'), link = $('installLink')
+    var ordered = <%- js(orderChosen) %> //the order goes into the URL only once chosen; until then the server's default applies
+    var live = function () { return [].slice.call(document.querySelectorAll('[data-provider]:not([data-blocked])')) }
+
+    //Fork: lightweight ES/EN interface translation (no external assets, auto-detects browser language)
+    var I18N = {
+      en: {
+        desc: 'Catalogues, metadata and streams of anime in Spanish from AnimeAV1, Henaojara, TioAnime, Latanime, JKAnime and MonosChinos.',
+        hSrc: 'Sources',
+        srcDesc: 'Switch on the ones you want. “On Air” adds that source’s currently airing catalogue to your player. Use ▲ ▼ to set the priority: #1 comes first in the catalogues and in the stream list. Until you move one, the order follows what this server learns about each source.',
+        onAir: 'On Air',
+        hPref: 'Preferences',
+        prefDesc: 'Saved in the install URL.',
+        hostersLbl: 'Hoster priority',
+        hostersHelp: 'Comma-separated priority list: the first match wins; unknown names are ignored.',
+        audioLbl: 'Audio priority',
+        audioNone: 'No preference',
+        audioLatEsp: 'Latino first, then Castellano',
+        audioEspLat: 'Castellano first, then Latino',
+        audioLat: 'Latino first',
+        audioEsp: 'Castellano first',
+        audioHelp: 'Orders the links by dub language; none are removed. Sources that don\'t label their dub keep their place behind the chosen ones.',
+        maxLbl: 'Max results',
+        maxPlaceholder: 'No limit',
+        extLbl: 'Include external links (open in the browser)',
+        urlLbl: 'Your manifest URL',
+        copyBtn: 'Copy URL',
+        copied: 'Copied!',
+        selected: 'Selected',
+        testBtn: 'Test manifest',
+        testing: 'Testing…',
+        resetBtn: 'Reset',
+        installBtn: 'Install',
+        noSources: 'Every source is switched off: the addon will list no catalogues and no streams. Switch at least one on.',
+        configTooLong: 'This settings segment exceeds the 500-character limit and would be ignored by the server. Shorten the hoster list or fewer options.',
+        foot: 'MIT licence',
+        checkSources: 'Check sources',
+        checkingSources: 'Checking…',
+        statusUnavailable: 'Could not check source status right now.',
+        online: 'Online',
+        degraded: 'Degraded',
+        offline: 'Offline',
+        paused: 'Paused',
+        unavailable: 'Unavailable',
+        unknown: 'Unknown',
+        checking: 'Checking',
+        healthNote: 'Temporarily paused by automatic health checks.',
+        checkedAt: 'Status checked at ',
+        notChecked: 'Status not checked yet',
+        resetDone: 'Settings reset to defaults',
+        movedFmt: function (name, pos, total) { return name + ' is now number ' + pos + ' of ' + total },
+        testOk: function (total, onAirN) { return '✓ Manifest OK · ' + total + ' catalogues active' + (onAirN ? ' (' + onAirN + ' On Air)' : '') },
+        testFail: function (msg) { return '✕ Manifest test failed: ' + msg }
+      },
+      es: {
+        desc: 'Catálogos, metadatos y streams de anime en español desde AnimeAV1, Henaojara, TioAnime, Latanime, JKAnime y MonosChinos.',
+        hSrc: 'Fuentes',
+        srcDesc: 'Activa las que quieras. “En emisión” añade su catálogo actual al reproductor. Usa ▲ ▼ para la prioridad: #1 va primero en catálogos y streams. Si no mueves ninguna, el servidor usa el orden automático.',
+        onAir: 'En emisión',
+        hPref: 'Preferencias',
+        prefDesc: 'Guardadas en la URL de instalación.',
+        hostersLbl: 'Prioridad de servidores',
+        hostersHelp: 'Lista separada por comas: el primero que coincida gana; los desconocidos se ignoran.',
+        audioLbl: 'Prioridad de audio',
+        audioNone: 'Sin preferencia',
+        audioLatEsp: 'Latino primero, luego Castellano',
+        audioEspLat: 'Castellano primero, luego Latino',
+        audioLat: 'Latino primero',
+        audioEsp: 'Castellano primero',
+        audioHelp: 'Ordena los enlaces por idioma de doblaje sin quitar ninguno. Las fuentes sin etiqueta mantienen su posición detrás.',
+        maxLbl: 'Máx. resultados',
+        maxPlaceholder: 'Sin límite',
+        extLbl: 'Incluir enlaces externos (se abren en el navegador)',
+        urlLbl: 'Tu URL del manifest',
+        copyBtn: 'Copiar URL',
+        copied: '¡Copiada!',
+        selected: 'Seleccionada',
+        testBtn: 'Probar manifest',
+        testing: 'Probando…',
+        resetBtn: 'Reiniciar',
+        installBtn: 'Instalar',
+        noSources: 'Todas las fuentes están apagadas: el addon no mostrará catálogos ni streams. Activa al menos una.',
+        configTooLong: 'La configuración supera los 500 caracteres y el servidor la ignorará. Acorta la lista de servidores o quita opciones.',
+        foot: 'Licencia MIT',
+        checkSources: 'Verificar fuentes',
+        checkingSources: 'Verificando…',
+        statusUnavailable: 'No se pudo verificar el estado de las fuentes ahora.',
+        online: 'En línea',
+        degraded: 'Degradado',
+        offline: 'Sin conexión',
+        paused: 'Pausado',
+        unavailable: 'No disponible',
+        unknown: 'Desconocido',
+        checking: 'Comprobando',
+        healthNote: 'Pausado temporalmente por las revisiones automáticas de salud.',
+        checkedAt: 'Estado comprobado a las ',
+        notChecked: 'Estado aún no comprobado',
+        resetDone: 'Ajustes restablecidos por defecto',
+        movedFmt: function (name, pos, total) { return name + ' ahora es el número ' + pos + ' de ' + total },
+        testOk: function (total, onAirN) { return '✓ Manifest válido · ' + total + ' catálogos activos' + (onAirN ? ' (' + onAirN + ' en emisión)' : '') },
+        testFail: function (msg) { return '✕ Error al probar el manifest: ' + msg }
+      }
+    }
+    var lang = 'en'
+    try {
+      var savedLang = localStorage.getItem('animes_cfg_lang')
+      if (savedLang === 'es' || savedLang === 'en') lang = savedLang
+      else if (/^es\b/i.test(navigator.language || '')) lang = 'es'
+    } catch (_) {
+      if (/^es\b/i.test(navigator.language || '')) lang = 'es'
+    }
+    var tr = function (k) { return (I18N[lang] && I18N[lang][k]) || I18N.en[k] || '' }
+    var lastStatus = null
+
+    //Fork: per-button execution throttle (5 s cooldown) so repeated clicks cannot hammer /status or /manifest.json
+    var cooldowns = {}
+    function refreshCooldownLabel(id) {
+      var c = cooldowns[id]
+      if (!c) return
+      var btn = $(id); if (!btn) return
+      if (c.busy) { btn.disabled = true; btn.textContent = tr(c.busyKey); return }
+      var left = Math.ceil((c.until - Date.now()) / 1000)
+      if (left > 0) { btn.disabled = true; btn.textContent = tr(c.idleKey) + ' (' + left + 's)' }
+      else {
+        clearInterval(c.timer); delete cooldowns[id]
+        btn.disabled = false; btn.textContent = tr(c.idleKey)
+      }
+    }
+    function isThrottled(id) {
+      var c = cooldowns[id]
+      return Boolean(c && (c.busy || c.until > Date.now()))
+    }
+    function setBusy(id, idleKey, busyKey) {
+      if (cooldowns[id] && cooldowns[id].timer) clearInterval(cooldowns[id].timer)
+      cooldowns[id] = { busy: true, until: 0, idleKey: idleKey, busyKey: busyKey, timer: null }
+      refreshCooldownLabel(id)
+    }
+    function startCooldown(id, idleKey, busyKey) {
+      if (cooldowns[id] && cooldowns[id].timer) clearInterval(cooldowns[id].timer)
+      cooldowns[id] = { busy: false, until: Date.now() + COOLDOWN_MS, idleKey: idleKey, busyKey: busyKey, timer: setInterval(function () { refreshCooldownLabel(id) }, 500) }
+      refreshCooldownLabel(id)
+    }
+
+    function formatChecked(iso) {
+      var wrap = $('checkedWrap'); if (!wrap) return
+      if (!iso) { wrap.textContent = tr('notChecked'); return }
+      var d = new Date(iso)
+      var label = isNaN(d.getTime()) ? iso.slice(11, 16) + ' UTC' : d.toLocaleTimeString(lang === 'es' ? 'es-ES' : undefined, { hour: '2-digit', minute: '2-digit' })
+      wrap.textContent = tr('checkedAt')
+      var timeEl = document.createElement('time')
+      timeEl.id = 'checked'; timeEl.setAttribute('datetime', iso); timeEl.title = iso; timeEl.textContent = label
+      wrap.appendChild(timeEl)
+    }
+    function applyStatusUI() {
+      var errBanner = $('statusErr')
+      if (errBanner) errBanner.hidden = lastStatus !== false
+      live().forEach(function (r) {
+        var st = r.querySelector('[data-st]'), lb = r.querySelector('[data-label]'), errEl = r.querySelector('[data-err]')
+        var p = lastStatus && lastStatus.providers ? lastStatus.providers[r.dataset.provider] : null
+        if (st.dataset.healthOff === '1') {
+          lb.textContent = tr('paused')
+          if (errEl) { errEl.textContent = tr('healthNote'); errEl.hidden = false }
+          return
+        }
+        if (!p) {
+          if (st.classList.contains('unknown')) lb.textContent = lastStatus === false ? tr('unknown') : tr('checking')
+          return
+        }
+        var down = p.state === 'down', deg = p.state === 'degraded'
+        st.className = 'st ' + (down ? 'offline' : deg ? 'degraded' : 'online')
+        lb.textContent = down ? tr('offline') : deg ? tr('degraded') : tr('online')
+        if (errEl) {
+          if ((down || deg) && p.lastError) { errEl.textContent = p.lastError; errEl.hidden = false }
+          else { errEl.textContent = ''; errEl.hidden = true }
+        }
+      })
+      if (lastStatus && lastStatus.providers) formatChecked(lastStatus.checkedAt)
+    }
+    function applyLang() {
+      document.documentElement.lang = lang
+      var lb = $('langBtn')
+      if (lb) lb.textContent = lang === 'es' ? 'EN' : 'ES'
+      document.querySelectorAll('[data-i18n]').forEach(function (el) {
+        var key = el.getAttribute('data-i18n'), txt = tr(key)
+        if (typeof txt === 'string' && txt) el.textContent = txt
+      })
+      $('maxResults').placeholder = tr('maxPlaceholder')
+      Object.keys(cooldowns).forEach(refreshCooldownLabel)
+      var existingTime = $('checked')
+      formatChecked(lastStatus && lastStatus.checkedAt ? lastStatus.checkedAt : (existingTime && existingTime.getAttribute('datetime')))
+      applyStatusUI()
+    }
+    var langBtn = $('langBtn')
+    if (langBtn) {
+      langBtn.addEventListener('click', function () {
+        lang = lang === 'es' ? 'en' : 'es'
+        try { localStorage.setItem('animes_cfg_lang', lang) } catch (_) {}
+        $('testResult').hidden = true
+        applyLang()
+      })
+    }
+
+    function gen() {
+      var list = live()
+      var q = new URLSearchParams()
+      var off = list.filter(function (r) { return !r.querySelector('[role=switch]').checked }).map(function (r) { return r.dataset.provider })
+      var allOff = off.concat(keepDisabledExtra)
+      var air = list.filter(function (r) { return r.querySelector('.opt input').checked }).map(function (r) { return r.dataset.provider })
+      if (allOff.length) q.append('disabled', allOff.join())
+      if (air.length) q.append('onAirCatalogs', air.join())
+      if (ordered) q.append('order', $('order').value)
+      if (keepSources.length) q.append('sources', keepSources.join())
+      if (keepProviders.length) q.append('providers', keepProviders.join())
+      if ($('externalStreams').checked) q.append('externalStreams', 'true')
+      var h = $('hosters').value.replace(/[^A-Za-z0-9.,\- ]/g, '').trim()
+      if (h) q.append('hosters', h)
+      if ($('audio').value) q.append('audio', $('audio').value)
+      var m = parseInt($('maxResults').value, 10)
+      if (m >= 1) q.append('maxResults', Math.min(m, 30))
+      $('noSources').hidden = off.length < list.length //only when every source we can switch is off
+      var s = q.toString()
+      $('configTooLong').hidden = s.length <= 500
+      url.value = location.origin + (s ? '/' + s : '') + '/manifest.json'
+      link.href = url.value.replace(/^https?:\/\//, 'stremio://')
+      $('testResult').hidden = true
+    }
+    function refreshOrderUI(list) {
+      list.forEach(function (r, i) {
+        r.querySelector('[data-pos]').textContent = '#' + (i + 1)
+        r.querySelector('[data-move="-1"]').disabled = i === 0
+        r.querySelector('[data-move="1"]').disabled = i === list.length - 1
+      })
+      $('order').value = list.map(function (r) { return r.dataset.provider }).join()
+    }
+    //Moves a source one step and refreshes badges, buttons, the hidden field and the URL; focus stays on the control used
+    function move(row, dir, btn) {
+      var list = live(), at = list.indexOf(row), to = at + dir
+      if (to < 0 || to >= list.length) return
+      var other = list[to]
+      if (dir < 0) other.parentNode.insertBefore(row, other); else other.parentNode.insertBefore(row, other.nextSibling)
+      list = live()
+      refreshOrderUI(list)
+      ordered = true
+      if (btn.disabled) row.querySelector('[data-move]:not(:disabled)').focus(); else btn.focus() //a disabled button can't keep focus
+      row.classList.remove('moved'); void row.offsetWidth; row.classList.add('moved')
+      $('orderLive').textContent = tr('movedFmt')(row.querySelector('.name').textContent.trim(), list.indexOf(row) + 1, list.length)
+      gen()
+    }
+    document.querySelectorAll('[data-move]').forEach(function (b) {
+      b.addEventListener('click', function () { move(b.closest('[data-provider]'), Number(b.dataset.move), b) })
+    })
+    document.querySelectorAll('input,select').forEach(function (e) {
+      e.addEventListener('input', gen)
+      e.addEventListener('change', gen)
+    })
+    $('copyBtn').addEventListener('click', function (e) {
+      var b = e.currentTarget
+      var done = function (label) { b.textContent = label; setTimeout(function () { b.textContent = tr('copyBtn') }, 3000) }
+      var fallback = function () {
+        url.focus(); url.select()
+        try { if (document.execCommand && document.execCommand('copy')) return done(tr('copied')) } catch (_) {}
+        done(tr('selected'))
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url.value).then(function () { done(tr('copied')) }, fallback)
+      } else fallback()
+    })
+    $('testBtn').addEventListener('click', function () {
+      if (isThrottled('testBtn')) return
+      var out = $('testResult')
+      setBusy('testBtn', 'testBtn', 'testing')
+      out.hidden = true; out.className = 'note test-out'
+      fetch(url.value, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status)
+        return r.json()
+      }).then(function (m) {
+        if (!m || !m.id || !Array.isArray(m.catalogs)) throw new Error('Invalid manifest')
+        var onAirN = m.catalogs.filter(function (c) { return c.id && c.id.indexOf('|onair') !== -1 }).length
+        out.textContent = tr('testOk')(m.catalogs.length, onAirN)
+        out.className = 'note test-out ok'; out.hidden = false
+      }).catch(function (err) {
+        out.textContent = tr('testFail')(err && err.message ? err.message : 'network error')
+        out.className = 'note test-out err'; out.hidden = false
+      }).finally(function () {
+        startCooldown('testBtn', 'testBtn', 'testing')
+      })
+    })
+    $('resetBtn').addEventListener('click', function () {
+      var container = $('sources'), firstBlocked = container.querySelector('[data-blocked]')
+      initialOrder.forEach(function (k) {
+        var r = container.querySelector('[data-provider="' + k + '"]')
+        if (r) container.insertBefore(r, firstBlocked)
+      })
+      var list = live()
+      list.forEach(function (r) {
+        r.querySelector('[role=switch]').checked = true
+        r.querySelector('.opt input').checked = false
+      })
+      refreshOrderUI(list)
+      ordered = false
+      keepSources = []; keepProviders = []; keepDisabledExtra = []
+      $('hosters').value = ''
+      $('audio').value = ''
+      $('maxResults').value = ''
+      $('externalStreams').checked = false
+      $('orderLive').textContent = tr('resetDone')
+      gen()
+    })
+    gen()
+    applyLang()
+    function loadStatus(fresh) {
+      if (isThrottled('checkStatusBtn')) return
+      lastStatus = null
+      setBusy('checkStatusBtn', 'checkSources', 'checkingSources')
+      var errBanner = $('statusErr'); if (errBanner) errBanner.hidden = true
+      fetch(fresh ? '/status?fresh=1' : '/status', { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status)
+        return r.json()
+      }).then(function (s) {
+        if (!s || !s.providers) throw new Error('Invalid status')
+        lastStatus = s
+        applyStatusUI()
+      }).catch(function () {
+        lastStatus = false
+        applyStatusUI()
+      }).finally(function () {
+        startCooldown('checkStatusBtn', 'checkSources', 'checkingSources')
+      })
+    }
+    var checkBtn = $('checkStatusBtn')
+    if (checkBtn) checkBtn.addEventListener('click', function () { loadStatus(true) })
+    var hasSsrStatus = <%- js(Boolean(status)) %>
+    if (!hasSsrStatus) loadStatus(false)
+  })()
+</script>
