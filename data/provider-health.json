@@ -1,89 +1,89 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T14:00:44.445Z",
-  "providers": {
+  "actualizado": "2026-12-30T14:01:01.589Z",
+  "proveedores": {
     "animeav1": {
-      "status": "ok",
-      "since": null,
-      "lastCheckedAt": "2026-12-29T14:00:05.146Z",
-      "consecutiveFailures": 0,
-      "consecutiveSuccesses": 2,
-      "lastError": null,
-      "consecutiveSlow": 0,
+      "estado": "ok",
+      "desde": null,
+      "ultimaRevision": "2026-12-30T14:00:28.699Z",
+      "fallosSeguidos": 0,
+      "aciertosSeguidos": 2,
+      "ultimoError": null,
+      "lentosSeguidos": 0,
       "metrics": {
-        "catalogMs": 8964,
-        "streamMs": 1348,
-        "catalogItems": 15
+        "catalogMs": 3588,
+        "streamMs": 1091,
+        "catalogItems": 11
       }
     },
     "henaojara": {
-      "status": "ok",
-      "since": null,
-      "lastCheckedAt": "2026-12-29T14:00:14.088Z",
-      "consecutiveFailures": 0,
-      "consecutiveSuccesses": 2,
-      "lastError": null,
-      "consecutiveSlow": 0,
+      "estado": "ok",
+      "desde": null,
+      "ultimaRevision": "2026-12-30T14:00:33.937Z",
+      "fallosSeguidos": 0,
+      "aciertosSeguidos": 2,
+      "ultimoError": null,
+      "lentosSeguidos": 0,
       "metrics": {
-        "catalogMs": 20358,
-        "streamMs": 1701,
+        "catalogMs": 8649,
+        "streamMs": 1804,
         "catalogItems": 135
       }
     },
     "tioanime": {
-      "status": "ok",
-      "since": null,
-      "lastCheckedAt": "2026-12-29T14:00:21.375Z",
-      "consecutiveFailures": 0,
-      "consecutiveSuccesses": 2,
-      "lastError": null,
-      "consecutiveSlow": 0,
+      "estado": "ok",
+      "desde": null,
+      "ultimaRevision": "2026-12-30T14:00:40.756Z",
+      "fallosSeguidos": 0,
+      "aciertosSeguidos": 2,
+      "ultimoError": null,
+      "lentosSeguidos": 0,
       "metrics": {
-        "catalogMs": 8891,
-        "streamMs": 832,
+        "catalogMs": 3850,
+        "streamMs": 806,
         "catalogItems": 22
       }
     },
     "latanime": {
-      "status": "ok",
-      "since": null,
-      "lastCheckedAt": "2026-12-29T14:00:26.762Z",
-      "consecutiveFailures": 0,
-      "consecutiveSuccesses": 2,
-      "lastError": null,
-      "consecutiveSlow": 0,
+      "estado": "ok",
+      "desde": null,
+      "ultimaRevision": "2026-12-30T14:00:48.593Z",
+      "fallosSeguidos": 0,
+      "aciertosSeguidos": 2,
+      "ultimoError": null,
+      "lentosSeguidos": 0,
       "metrics": {
-        "catalogMs": 1455,
-        "streamMs": 859,
-        "catalogItems": 80
+        "catalogMs": 1639,
+        "streamMs": 836,
+        "catalogItems": 75
       }
     },
     "jkanime": {
-      "status": "ok",
-      "since": "2026-12-08T14:01:52.579Z",
-      "lastCheckedAt": "2026-12-29T14:00:30.674Z",
-      "consecutiveFailures": 0,
-      "consecutiveSuccesses": 2,
-      "lastError": null,
-      "consecutiveSlow": 0,
+      "estado": "deshabilitado",
+      "desde": "2026-12-30T14:00:53.192Z",
+      "ultimaRevision": "2026-12-30T14:00:53.192Z",
+      "fallosSeguidos": 2,
+      "aciertosSeguidos": 0,
+      "ultimoError": "meta: Invalid response!",
+      "lentosSeguidos": 0,
       "metrics": {
-        "catalogMs": 1554,
-        "streamMs": 1702,
-        "catalogItems": 44
+        "catalogMs": 1441,
+        "streamMs": 2318,
+        "catalogItems": 31
       }
     },
     "monoschinos": {
-      "status": "ok",
-      "since": null,
-      "lastCheckedAt": "2026-12-29T14:00:34.614Z",
-      "consecutiveFailures": 0,
-      "consecutiveSuccesses": 2,
-      "lastError": null,
-      "consecutiveSlow": 0,
+      "estado": "ok",
+      "desde": null,
+      "ultimaRevision": "2026-12-30T14:00:56.279Z",
+      "fallosSeguidos": 0,
+      "aciertosSeguidos": 2,
+      "ultimoError": null,
+      "lentosSeguidos": 0,
       "metrics": {
-        "catalogMs": 3105,
-        "streamMs": 2209,
-        "catalogItems": 173
+        "catalogMs": 2820,
+        "streamMs": 1173,
+        "catalogItems": 164
       }
     }
   }

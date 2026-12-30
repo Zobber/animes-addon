@@ -18,7 +18,7 @@
     "express.js",
     "japanese"
   ],
-  "author": "Zobber",
+  "author": "Erick Naranjo",
   "license": "MIT",
   "engines": {
     "node": ">=22"

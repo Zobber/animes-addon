@@ -397,13 +397,13 @@ function MergeStreams(entry, order = []) {
  */
 function RouteLog(entry, why) {
   const ms = (name) => `${entry.endedAt[name] - entry.time}ms`
-  const own = entry.names.includes(entry.ownName) ? (entry.endedAt[entry.ownName] === undefined ? "running" : entry.done[entry.ownName] ? ms(entry.ownName) : `${ms(entry.ownName)} (failed)`) : "disabled"
+  const own = entry.names.includes(entry.ownName) ? (entry.endedAt[entry.ownName] === undefined ? "en curso" : entry.done[entry.ownName] ? ms(entry.ownName) : `${ms(entry.ownName)} (fallo)`) : "desactivado"
   const others = entry.names.filter((name) => name !== entry.ownName)
-  const alias = others.length === 0 ? "no alias" : others.every((name) => entry.endedAt[name] !== undefined) ? ms(others.sort((a, b) => entry.endedAt[b] - entry.endedAt[a])[0]) : "running"
-  if (why === "fast") return `⏱ fast path (id ${own}, alias ${alias})`
+  const alias = others.length === 0 ? "sin alias" : others.every((name) => entry.endedAt[name] !== undefined) ? ms(others.sort((a, b) => entry.endedAt[b] - entry.endedAt[a])[0]) : "en curso"
+  if (why === "fast") return `⏱ camino rapido (id ${own}, alias ${alias})`
   const streams = entry.done[entry.ownName]
-  const reason = why === "deadline" ? "deadline" : !streams ? "no usable own response" : `sparse own: ${streams.filter(isInternal).length} sources${streams.some(IsHls) ? "" : ", no HLS"}`
-  return `⏱ aggregating (${reason}${why === "grace" ? ", grace" : ""}) id ${own}, alias ${alias}`
+  const reason = why === "deadline" ? "plazo" : !streams ? "id sin respuesta util" : `id pobre: ${streams.filter(isInternal).length} fuentes${streams.some(IsHls) ? "" : ", sin HLS"}`
+  return `⏱ agregando (${reason}${why === "grace" ? ", gracia" : ""}) id ${own}, alias ${alias}`
 }
 
 module.exports = stream;

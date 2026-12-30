@@ -12,13 +12,13 @@ import { AssertPublicUrl, CreateFetch, CreateHostGuard, PinnedFetch, type HostGu
 
 type FetchFn = typeof globalThis.fetch
 
-export type Health = "ok" | "slow" | "dead"
+export type Health = "ok" | "lento" | "muerto"
 //kbps: KB/s measured on the body (absent when nothing was measured). cut: the probe was stopped by the budget, so it says nothing
 //about the host (it still counts as "muerto" for the order, but AnnotateStreams writes nothing for it)
 export interface Probe { health: Health, ms: number, hls: boolean, reason?: string, kbps?: number, cut?: boolean }
 
-export const SLOW_MS = 1500 //a first byte later than this = "slow"
-export const SLOW_KBPS = 150 //below this throughput = "slow" (a 480p stream needs ~90-120 KB/s, plus headroom)
+export const SLOW_MS = 1500 //a first byte later than this = "lento"
+export const SLOW_KBPS = 150 //below this throughput = "lento" (a 480p stream needs ~90-120 KB/s, plus headroom)
 //Off by default since 2026-11-23: the owner's own measurement was that every second spent here is a second the list takes to appear, and a
 //speed measured from a datacentre says little about a Roku at home (a host that throttles this network looked dead while playing fine there).
 //Set STREAM_PROBE_MS=2000 to bring it back; the ordering code is intact.
@@ -141,8 +141,8 @@ async function ProbeOne(stream: Stream & { url: string }, fetchFn: FetchFn, sign
   const headers = HosterHeaders(stream)
   let left = PROBE_BYTES //what this probe may still download, playlists included
   let hls = hlsByUrl
-  const dead = (reason: string): Probe => ({ health: "dead", ms: elapsed(), hls, reason })
-  const cut = (): Probe => ({ health: "dead", ms: elapsed(), hls, reason: "timeout", cut: true })
+  const dead = (reason: string): Probe => ({ health: "muerto", ms: elapsed(), hls, reason })
+  const cut = (): Probe => ({ health: "muerto", ms: elapsed(), hls, reason: "timeout", cut: true })
   const get = async (url: string, bytes: number, keep: number, range: boolean): Promise<Got> => {
     const cap = Math.max(1, Math.min(bytes, left))
     const resp = await fetchFn(url, {
@@ -170,10 +170,10 @@ async function ProbeOne(stream: Stream & { url: string }, fetchFn: FetchFn, sign
     const late = got.firstMs > SLOW_MS
     if (after >= MIN_SAMPLE_BYTES || got.readMs >= MIN_OBSERVE_MS) { //enough to call it a measurement
       const kbps = Math.round(after / 1024 / (Math.max(got.readMs, MIN_RATE_WINDOW_MS) / 1000))
-      return { health: kbps < SLOW_KBPS || late ? "slow" : "ok", ms: elapsed(), hls, kbps }
+      return { health: kbps < SLOW_KBPS || late ? "lento" : "ok", ms: elapsed(), hls, kbps }
     }
     if (got.end === "window" || got.end === "sample") return cut() //stopped after a few bytes: not enough to say anything
-    return { health: late ? "slow" : "ok", ms: elapsed(), hls } //it ended by itself, too small to give a rate
+    return { health: late ? "lento" : "ok", ms: elapsed(), hls } //it ended by itself, too small to give a rate
   }
   try {
     const first = await get(stream.url, hlsByUrl ? PLAYLIST_BYTES : PROBE_BYTES, PLAYLIST_BYTES, !hlsByUrl)
@@ -193,7 +193,7 @@ async function ProbeOne(stream: Stream & { url: string }, fetchFn: FetchFn, sign
       if (!list.text.startsWith("#EXTM3U")) return dead("variant not a playlist")
     }
     const segment = PlaylistUri(list.text, "#EXTINF")
-    if (!segment) return { health: first.firstMs > SLOW_MS ? "slow" : "ok", ms: elapsed(), hls } //nothing to download in it: the master answering is all there is
+    if (!segment) return { health: first.firstMs > SLOW_MS ? "lento" : "ok", ms: elapsed(), hls } //nothing to download in it: the master answering is all there is
     return measured(await get(AssertPublicUrl(new URL(segment, list.url)).href, PROBE_BYTES, 0, true), "segment ")
   } catch (err) {
     if (signal.aborted) return cut()
@@ -261,7 +261,7 @@ export async function ProbeStreams(streams: readonly Stream[], options: ProbeOpt
     const probe = settled.get(stream)
     if (probe) { out.set(stream, probe); continue }
     if (skipped.has(stream)) continue
-    const cut: Probe = { health: "dead", ms: budgetMs, hls: /\.m3u8(?:$|[?#])/i.test(stream.url), reason: "timeout", cut: true }
+    const cut: Probe = { health: "muerto", ms: budgetMs, hls: /\.m3u8(?:$|[?#])/i.test(stream.url), reason: "timeout", cut: true }
     out.set(stream, cut)
     report(stream, cut)
   }

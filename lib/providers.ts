@@ -169,7 +169,7 @@ export async function StreamsOfEntries(p: ProviderDef, entries: readonly EntryRe
 //---- the health probe --------------------------------------------------------------------------------------------------------------------
 
 //Why a step failed, as far as blaming the provider goes. "provider": the site answered with an error, a page that doesn't parse, or nothing
-//to play. "network": it never got to the site (our DNS, a reset, a timeout): that says nothing about the provider, so it is "inconclusive"
+//to play. "network": it never got to the site (our DNS, a reset, a timeout): that says nothing about the provider, so it is "inconcluso"
 export type FailureKind = "provider" | "network"
 const NETWORK_CODES = /^(?:ENOTFOUND|EAI_AGAIN|ECONNRESET|ECONNREFUSED|ECONNABORTED|ETIMEDOUT|EPIPE|ENETUNREACH|EHOSTUNREACH|UNRESOLVABLE_HOST|QUEUE_FULL|UND_ERR_.*)$/
 export function ClassifyFailure(err: unknown): { kind: FailureKind, reason: string } {
@@ -187,9 +187,9 @@ export function ClassifyFailure(err: unknown): { kind: FailureKind, reason: stri
 
 export interface ProbeStep { ok: boolean, ms: number, kind?: FailureKind, reason?: string, count?: number }
 export interface SourcesStep extends ProbeStep { count: number, withBytes: number, slow: number, slowOnly: boolean }
-//"ok": all three steps worked. "degraded": sources, but every one slow. "failed": a hard failure of the provider (the site's fault).
-//"inconclusive": the probe could not reach the site, or the budget cut it: it says nothing either way
-export type ProbeVerdict = "ok" | "degraded" | "failed" | "inconclusive"
+//"ok": all three steps worked. "degradado": sources, but every one slow. "fallo": a hard failure of the provider (the site's fault).
+//"inconcluso": the probe could not reach the site, or the budget cut it: it says nothing either way
+export type ProbeVerdict = "ok" | "degradado" | "fallo" | "inconcluso"
 export interface ProbeResult { key: string, at: string, catalog: ProbeStep, meta?: ProbeStep, sources?: SourcesStep, verdict: ProbeVerdict, reason: string }
 
 export interface ProbeOptions { signal?: AbortSignal, budgetMs?: number, sampleItems?: number }
@@ -209,14 +209,14 @@ export async function Probe(p: ProviderDef, options: ProbeOptions = {}): Promise
     }
   }
   const stop = (where: "catalog" | "meta" | "sources", catalog: ProbeStep, step: ProbeStep, extra: Partial<ProbeResult> = {}): ProbeResult => ({
-    key: p.key, at, catalog, ...extra, verdict: step.kind === "network" ? "inconclusive" : "failed", reason: `${where}: ${step.reason}`,
+    key: p.key, at, catalog, ...extra, verdict: step.kind === "network" ? "inconcluso" : "fallo", reason: `${where}: ${step.reason}`,
   })
 
   const listing = await timed(async () => { const items = await p.airingFromWeb(); if (!items?.length) throw Error("Invalid response!"); return items })
   if (!listing.step.ok) return stop("catalog", listing.step, listing.step)
   listing.step.count = (listing.value as Item[]).length //fork: airing catalog size for persisted metrics/ranking
   const shows = (listing.value as Item[]).filter((i) => i.type !== "movie").slice(0, options.sampleItems ?? SAMPLE_ITEMS)
-  if (shows.length === 0) return { key: p.key, at, catalog: listing.step, verdict: "inconclusive", reason: "catalog: only movies in the airing list" }
+  if (shows.length === 0) return { key: p.key, at, catalog: listing.step, verdict: "inconcluso", reason: "catalog: only movies in the airing list" }
 
   //A show whose meta parses and has episodes, and one of its episodes with streams. One show can fail by itself (an episode nobody uploaded
   //yet), so up to SAMPLE_ITEMS are tried, the first episode and then the last of each; only when none of them gives a stream is it the provider's.
@@ -249,19 +249,19 @@ export async function Probe(p: ProviderDef, options: ProbeOptions = {}): Promise
     //A hard answer from the site (4xx/5xx, an unparsable player) is still evidence and stays a failure; only "the pages opened and
     //handed out no link" is the soft case, because the newest episode of an airing show is exactly where a hoster has no file yet.
     if (lastFailure && !/no streams/i.test(lastFailure.reason ?? "")) return stop("sources", listing.step, failed, { meta: metaStep, sources: { ...failed, count: 0, withBytes: 0, slow: 0, slowOnly: false } })
-    return { key: p.key, at, catalog: listing.step, meta: metaStep, sources: { ...failed, ok: false, count: 0, withBytes: 0, slow: 0, slowOnly: false }, verdict: "degraded", reason: `sources: no link in the sample (${failed.reason})` }
+    return { key: p.key, at, catalog: listing.step, meta: metaStep, sources: { ...failed, ok: false, count: 0, withBytes: 0, slow: 0, slowOnly: false }, verdict: "degradado", reason: `sources: no link in the sample (${failed.reason})` }
   }
   const streams = found.value as Stream[]
   const probes = await ProbeStreams(streams, { budgetMs: options.budgetMs ?? 6000, signal: options.signal, minTargets: 1, log: () => {} })
   const verdicts: StreamProbe[] = streams.filter(CanProbe).map((s) => probes.get(s)).filter((v): v is StreamProbe => !!v)
-  const ok = verdicts.filter((v) => v.health === "ok").length, slow = verdicts.filter((v) => v.health === "slow").length
-  const dead = verdicts.filter((v) => v.health === "dead" && !v.cut).length
+  const ok = verdicts.filter((v) => v.health === "ok").length, slow = verdicts.filter((v) => v.health === "lento").length
+  const dead = verdicts.filter((v) => v.health === "muerto" && !v.cut).length
   const base: SourcesStep = { ...found.step, count: streams.length, withBytes: ok + slow, slow, slowOnly: ok === 0 && slow > 0 }
   const done = (sources: SourcesStep, verdict: ProbeVerdict, reason: string): ProbeResult => ({ key: p.key, at, catalog: listing.step, meta: metaStep, sources, verdict, reason })
   if (verdicts.length === 0) return done({ ...base, ok: true }, "ok", `${streams.length} streams, none measurable (external links)`)
   if (ok > 0) return done({ ...base, ok: true }, "ok", `${streams.length} streams, ${ok} measured fast`)
-  if (slow > 0) return done({ ...base, ok: true }, "degraded", `${streams.length} streams, all slow`)
-  if (dead > 0) return done({ ...base, ok: false, kind: "provider", reason: "no stream gave bytes" }, "failed", "sources: no stream gave bytes")
+  if (slow > 0) return done({ ...base, ok: true }, "degradado", `${streams.length} streams, all slow`)
+  if (dead > 0) return done({ ...base, ok: false, kind: "provider", reason: "no stream gave bytes" }, "fallo", "sources: no stream gave bytes")
   //Nothing was measured and nothing was refused: no host gave a byte inside the budget. That is the provider working (it handed out URLs);
   //the silence is between this server and the host, which throttles datacentres (MP4Upload does). Calling it "degradado" every single day
   //for a provider that plays fine at home would be noise dressed as a finding.
