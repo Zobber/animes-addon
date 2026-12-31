@@ -4,7 +4,6 @@ const DiskCache = require("../lib/diskCache.js");
 const cheerio = require("cheerio");
 const streamParser = require("../lib/streamParsing.js");
 const { CollectPages } = require("../lib/pagination.js");
-require('dotenv').config()//process.env.var
 
 /**
  * Latanime lists each dub as its own entry, with the language (or nothing, for subs) at the end of the title,

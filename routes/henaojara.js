@@ -4,7 +4,6 @@ const DiskCache = require("../lib/diskCache.js");
 const cheerio = require("cheerio");
 const streamParser = require("../lib/streamParsing.js");
 const { CollectPages } = require("../lib/pagination.js");
-require('dotenv').config()//process.env.var
 
 exports.AiringCacheFile = './onairHENAOJARA_titles.json'
 
@@ -45,7 +44,7 @@ exports.SearchHenaojara = async function (query, genreArr = undefined, url = und
     if (data.data.media.length < 1) throw Error("No search results!")
     return data.data.media.slice(gottenItems).map((anime) => {
       return {
-        title: anime.title, type: (anime.type === "Pelicula" || anime.type === "Película" || anime.type === "Especial" || anime.type === "movie") ? "movie" : "series",
+        title: anime.title, type: NormalizeType(anime.type),
         slug: anime.slug, poster: anime.cover, overview: anime.synopsis, genres: genreArr
       }
     })
@@ -107,7 +106,6 @@ exports.GetAnimeBySlug = async function (slug) {
     }
   })
 }
-//WIP
 exports.GetItemStreams = async function (slug, onlyInternal=true, epNumber = 1) {
   //if we don't get an episode number, use 1, that's how henaojara works
   return GetEpisodeLinks(slug, epNumber).then((data) => {
@@ -223,10 +221,7 @@ async function GetAnimeInfo(slug) {
     if (!html) return null;
 
     const $ = cheerio.load(html);
-    //WIP
     const scripts = $("script");
-    // const nextAiringFind = scripts.map((_, el) => $(el).html()).get().find(script => script?.includes("var anime_info ="));
-    // const nextAiringInfo = nextAiringFind?.match(/anime_info = (\[.*\])/)?.[1];
 
     const animeInfo = {
       title: $("#l > div.info > div.info-b > h1").text() || $("#l > div.info > div.info-a > figure > img").attr("alt"),

@@ -3,7 +3,6 @@ const CINEMETA_BASE = "https://v3-cinemeta.strem.io"
 
 const streamParser = require("../lib/streamParsing.js");
 const { IsPublicTrackerUrl } = require("../lib/http.js");
-require('dotenv').config()//process.env.var
 
 //Apotoxin Fansub only subtitles Detective Conan, so it has no catalog or search: it adds streams to that show's episodes
 //and movies

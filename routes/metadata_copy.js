@@ -1,5 +1,3 @@
-require('dotenv').config()
-
 /**
  * Builds the URL and fetch options for a TMDB v3 endpoint.
  * Accepts either TMDB_API_READ_TOKEN or TMDB_API_KEY, and supports both v4 Read Access Tokens
@@ -56,9 +54,10 @@ class Metadata {
  * @returns {Promise<Object>} array of metadata objects or movie items
  */
   static GetTMDBMeta(imdbID, lang = undefined) {
+    const safeImdb = encodeURIComponent(String(imdbID))
     const rawURL = (lang === undefined) ?
-      `${TMDB_API_BASE}/find/${imdbID}?external_source=imdb_id` :
-      `${TMDB_API_BASE}/find/${imdbID}?external_source=imdb_id&language=${lang}`;
+      `${TMDB_API_BASE}/find/${safeImdb}?external_source=imdb_id` :
+      `${TMDB_API_BASE}/find/${safeImdb}?external_source=imdb_id&language=${encodeURIComponent(String(lang))}`;
     const { url: reqURL, options } = BuildTMDBRequest(rawURL)
     return new Promise((resolve, reject) => {
       fetch(reqURL, options).then((resp) => {
@@ -76,8 +75,9 @@ class Metadata {
     })
   }
   static GetIMDBIDFromTMDBID(tmdbID, mediaType) {
-    if (mediaType === "series" || mediaType === "anime") mediaType = "tv"
-    const { url: reqURL, options } = BuildTMDBRequest(`${TMDB_API_BASE}/${mediaType}/${tmdbID}/external_ids`)
+    const tmdbType = (mediaType === "series" || mediaType === "anime" || mediaType === "tv") ? "tv" : (mediaType === "movie") ? "movie" : undefined
+    if (!tmdbType) return Promise.reject(new Error("Unsupported media type"))
+    const { url: reqURL, options } = BuildTMDBRequest(`${TMDB_API_BASE}/${tmdbType}/${encodeURIComponent(String(tmdbID))}/external_ids`)
     return new Promise((resolve, reject) => {
       fetch(reqURL, options).then((resp) => {
         if (resp === undefined) return Promise.reject(new Error("Undefined response!"))

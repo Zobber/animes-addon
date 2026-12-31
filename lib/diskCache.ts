@@ -18,11 +18,11 @@ const WRITE_OPTIONS = { mode: 0o600 }
 
 //Fork (hardening): writes are atomic. The content goes to a temp file in the same folder and is renamed over the old copy,
 //so a process that dies mid-write leaves the old copy intact (plus a stray *.tmp that nothing reads) instead of a
-//truncated JSON. A .json copy that doesn't parse is moved aside to "<name>.corrupto" (one kept per file) rather than
+//truncated JSON. A .json copy that doesn't parse is moved aside to "<name>.corrupt" (one kept per file) rather than
 //silently overwritten or read as if it were empty
 const isJsonName = (f: string) => f.endsWith(".json")
 const isValidJson = (data: Buffer) => { try { JSON.parse(data.toString("utf8")); return true } catch { return false } }
-export const CorruptPath = (f: string): string => f + ".corrupto"
+export const CorruptPath = (f: string): string => f + ".corrupt"
 export class CorruptCacheError extends Error { readonly code = "CORRUPT_CACHE" }
 
 //Moves the copy at `f` aside if it exists and is not valid JSON; resolves true when it did
@@ -68,7 +68,7 @@ export async function ReadCacheFile(file: string): Promise<Buffer> {
     if (!isJsonName(f) || isValidJson(data)) return data
     corrupt = (await setAsideIfCorrupt(f)) || corrupt
   }
-  if (corrupt) throw new CorruptCacheError(`Cache file ${safeName(file)} was corrupt (moved aside to *.corrupto)`)
+  if (corrupt) throw new CorruptCacheError(`Cache file ${safeName(file)} was corrupt (moved aside to *.corrupt)`)
   return fsPromises.readFile(main)
 }
 

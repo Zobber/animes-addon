@@ -1,15 +1,15 @@
 {
   "version": 1,
-  "actualizado": "2026-12-30T14:01:01.589Z",
-  "proveedores": {
+  "updatedAt": "2026-12-30T14:01:01.589Z",
+  "providers": {
     "animeav1": {
-      "estado": "ok",
-      "desde": null,
-      "ultimaRevision": "2026-12-30T14:00:28.699Z",
-      "fallosSeguidos": 0,
-      "aciertosSeguidos": 2,
-      "ultimoError": null,
-      "lentosSeguidos": 0,
+      "status": "ok",
+      "since": null,
+      "lastCheckedAt": "2026-12-30T14:00:28.699Z",
+      "consecutiveFailures": 0,
+      "consecutiveSuccesses": 2,
+      "lastError": null,
+      "consecutiveSlow": 0,
       "metrics": {
         "catalogMs": 3588,
         "streamMs": 1091,
@@ -17,13 +17,13 @@
       }
     },
     "henaojara": {
-      "estado": "ok",
-      "desde": null,
-      "ultimaRevision": "2026-12-30T14:00:33.937Z",
-      "fallosSeguidos": 0,
-      "aciertosSeguidos": 2,
-      "ultimoError": null,
-      "lentosSeguidos": 0,
+      "status": "ok",
+      "since": null,
+      "lastCheckedAt": "2026-12-30T14:00:33.937Z",
+      "consecutiveFailures": 0,
+      "consecutiveSuccesses": 2,
+      "lastError": null,
+      "consecutiveSlow": 0,
       "metrics": {
         "catalogMs": 8649,
         "streamMs": 1804,
@@ -31,13 +31,13 @@
       }
     },
     "tioanime": {
-      "estado": "ok",
-      "desde": null,
-      "ultimaRevision": "2026-12-30T14:00:40.756Z",
-      "fallosSeguidos": 0,
-      "aciertosSeguidos": 2,
-      "ultimoError": null,
-      "lentosSeguidos": 0,
+      "status": "ok",
+      "since": null,
+      "lastCheckedAt": "2026-12-30T14:00:40.756Z",
+      "consecutiveFailures": 0,
+      "consecutiveSuccesses": 2,
+      "lastError": null,
+      "consecutiveSlow": 0,
       "metrics": {
         "catalogMs": 3850,
         "streamMs": 806,
@@ -45,13 +45,13 @@
       }
     },
     "latanime": {
-      "estado": "ok",
-      "desde": null,
-      "ultimaRevision": "2026-12-30T14:00:48.593Z",
-      "fallosSeguidos": 0,
-      "aciertosSeguidos": 2,
-      "ultimoError": null,
-      "lentosSeguidos": 0,
+      "status": "ok",
+      "since": null,
+      "lastCheckedAt": "2026-12-30T14:00:48.593Z",
+      "consecutiveFailures": 0,
+      "consecutiveSuccesses": 2,
+      "lastError": null,
+      "consecutiveSlow": 0,
       "metrics": {
         "catalogMs": 1639,
         "streamMs": 836,
@@ -59,13 +59,13 @@
       }
     },
     "jkanime": {
-      "estado": "deshabilitado",
-      "desde": "2026-12-30T14:00:53.192Z",
-      "ultimaRevision": "2026-12-30T14:00:53.192Z",
-      "fallosSeguidos": 2,
-      "aciertosSeguidos": 0,
-      "ultimoError": "meta: Invalid response!",
-      "lentosSeguidos": 0,
+      "status": "disabled",
+      "since": "2026-12-30T14:00:53.192Z",
+      "lastCheckedAt": "2026-12-30T14:00:53.192Z",
+      "consecutiveFailures": 2,
+      "consecutiveSuccesses": 0,
+      "lastError": "meta: Invalid response!",
+      "consecutiveSlow": 0,
       "metrics": {
         "catalogMs": 1441,
         "streamMs": 2318,
@@ -73,13 +73,13 @@
       }
     },
     "monoschinos": {
-      "estado": "ok",
-      "desde": null,
-      "ultimaRevision": "2026-12-30T14:00:56.279Z",
-      "fallosSeguidos": 0,
-      "aciertosSeguidos": 2,
-      "ultimoError": null,
-      "lentosSeguidos": 0,
+      "status": "ok",
+      "since": null,
+      "lastCheckedAt": "2026-12-30T14:00:56.279Z",
+      "consecutiveFailures": 0,
+      "consecutiveSuccesses": 2,
+      "lastError": null,
+      "consecutiveSlow": 0,
       "metrics": {
         "catalogMs": 2820,
         "streamMs": 1173,

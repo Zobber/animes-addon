@@ -18,7 +18,7 @@
     "express.js",
     "japanese"
   ],
-  "author": "Erick Naranjo",
+  "author": "Zobber",
   "license": "MIT",
   "engines": {
     "node": ">=22"
@@ -32,7 +32,6 @@
     "undici": "^7.30.2"
   },
   "devDependencies": {
-    "@types/cheerio": "^0.22.35",
     "@types/express": "^4.17.25",
     "@types/node": "^26.6.6",
     "nodemon": "^3.1.7",

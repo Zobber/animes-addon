@@ -2,6 +2,7 @@
 //Unofficial addon (MIT, see LICENSE). Added by this fork: the answer deadline, the per-episode cache,
 //the Vercel adaptation and request hardening.
 const express = require("express")
+require("dotenv").config()
 const app = express()
 const Validate = require("./lib/validate.js")
 const { RateLimit } = require("./lib/rateLimit.js")
@@ -12,8 +13,6 @@ app.disable("x-powered-by") //hardening (fork): don't advertise the framework
 if (process.env.VERCEL) app.set("trust proxy", 1)
 
 require("./lib/http.js").Install() //shared cache, per-site limits and a browser User-Agent for every request to the sites
-
-//const { addonBuilder, serveHTTP, publishToCentral } = require('stremio-addon-sdk')
 
 //Hardening (fork). Stremio's web app and the clients that load addons from a browser need CORS; the addon only
 //answers GET, has no cookies or sessions and everything it serves is public, so "*" stays the default. Set

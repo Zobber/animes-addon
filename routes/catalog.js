@@ -1,8 +1,6 @@
 const express = require("express")
 const catalog = express.Router()
 
-require('dotenv').config()//process.env.var
-
 const Metadata = require('./metadata_copy.js')
 const relationsAPI = require('./relations.js')
 const CLIENT_CACHE = require('../lib/clientCache.js')

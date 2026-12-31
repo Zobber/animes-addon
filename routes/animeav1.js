@@ -4,7 +4,6 @@ const DiskCache = require("../lib/diskCache.js");
 const cheerio = require("cheerio");
 const streamParser = require("../lib/streamParsing.js");
 const { CollectPages } = require("../lib/pagination.js");
-require('dotenv').config()//process.env.var
 
 exports.AiringCacheFile = './onairAV1_titles.json'
 
@@ -46,7 +45,7 @@ exports.SearchAnimeAV1 = async function (query, type = undefined, genreArr = und
     if (data.data.media.length < 1) throw Error("No search results!")
     return data.data.media.slice(gottenItems).map((anime) => {
       return {
-        title: anime.title, type: (anime.type === "Pelicula" || anime.type === "Película" || anime.type === "Especial" || anime.type === "movie") ? "movie" : "series",
+        title: anime.title, type: NormalizeType(anime.type),
         slug: anime.slug, poster: anime.cover, overview: anime.synopsis, genres: genreArr
       }
     })
@@ -113,7 +112,6 @@ exports.GetAnimeBySlug = async function (slug) {
     }
   })
 }
-//WIP
 exports.GetItemStreams = async function (slug, onlyInternal=true, epNumber = 1) {
   //if we don't get an episode number, use 1, that's how animeAV1 works
   return GetEpisodeLinks(slug, epNumber).then((data) => {
@@ -225,10 +223,7 @@ async function GetAnimeInfo(slug) {
     if (!html) return null;
 
     const $ = cheerio.load(html);
-    //WIP
     const scripts = $("script");
-    // const nextAiringFind = scripts.map((_, el) => $(el).html()).get().find(script => script?.includes("var anime_info ="));
-    // const nextAiringInfo = nextAiringFind?.match(/anime_info = (\[.*\])/)?.[1];
 
     const metadataJSON = scripts.map((_, el) => $(el).html()).get().find(script => script?.includes("kit.start(app, element, {"));
     //Fork (S-01): linear extraction on bounded input instead of quadratic regexes on raw 10 MB scripts

@@ -114,7 +114,7 @@ export function ParseMaxResults(raw: string | null | undefined): number | undefi
 }
 
 //Fork: providers the user asks for by name ("providers=henaojara"): the one way past data/provider-health.json, which leaves the providers it marks
-//"deshabilitado" out of catalogs and streams. Same shape as order=: known provider ids only, lowercased, deduped, bounded, junk dropped (no 400)
+//"disabled" out of catalogs and streams. Same shape as order=: known provider ids only, lowercased, deduped, bounded, junk dropped (no 400)
 export function ParseProviders(raw: string | null | undefined): ProviderKey[] { return ParseOrder(raw) }
 
 //True when the health file has switched this provider off and the user did not ask for it by name
@@ -126,7 +126,7 @@ export const ForcedDisabled = (config: URLSearchParams | undefined): ProviderKey
   ParseProviders(config?.get("providers")).filter((k) => (HealthDisabled() as ReadonlySet<string>).has(k))
 export const HealthNotice = (config: URLSearchParams | undefined): { notice: string } | undefined => {
   const forced = ForcedDisabled(config)
-  return forced.length ? { notice: `Requested with providers= although the health check has them disabled (deshabilitado): ${forced.join(", ")}` } : undefined
+  return forced.length ? { notice: `Requested with providers= although the health check has them disabled: ${forced.join(", ")}` } : undefined
 }
 
 //A source is queried (and its catalogues listed) unless the user disabled it; opt-in sources also need "sources=" to ask for them

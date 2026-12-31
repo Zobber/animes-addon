@@ -50,7 +50,7 @@
       <div class="st <%= pausedByHealth ? 'hdown' : stateOf(p) %>" data-st<% if (pausedByHealth) { %> data-health-off="1"<% } %>>
         <span class="badge" data-label><%= pausedByHealth ? 'Paused' : labelOf(p) %></span>
       </div>
-      <p class="subnote" data-err<%= (pausedByHealth || (p?.lastError && p.state === 'down')) ? '' : ' hidden' %>><%= pausedByHealth ? healthNote : (p?.state === 'down' && p?.lastError ? p.lastError : '') %></p>
+      <p class="subnote" data-err<%= (pausedByHealth || (p?.lastError && (p.state === 'down' || p.state === 'degraded'))) ? '' : ' hidden' %>><%= pausedByHealth ? healthNote : ((p?.state === 'down' || p?.state === 'degraded') && p?.lastError ? p.lastError : '') %></p>
       <% } %>
     </div>
     <% }) %>

@@ -1,8 +1,6 @@
 const express = require("express")
 const metas = express.Router()
 
-require('dotenv').config()//process.env.var
-
 const Metadata = require('./metadata_copy.js')
 const relationsAPI = require('./relations.js')
 const CLIENT_CACHE = require('../lib/clientCache.js')
@@ -63,9 +61,9 @@ function HandleMetaRequest(req, res) { //always ends the response, so no next() 
   const reqAbort = new AbortController()
   res.on("close", () => { if (!res.writableFinished) reqAbort.abort(new Error("Client closed")) })
   RunWithSignal(reqAbort.signal, () => {
-  if (Providers.GetProvider(videoID)) { //a provider's own id (see lib/providers.ts)
+  if (metaProvider) { //a provider's own id (see lib/providers.ts)
     const ID = idDetails[1]
-    const source = Providers.GetProvider(videoID)
+    const source = metaProvider
     console.log(`\x1b[33mGot a ${req.params.type} with ${videoID} ID:\x1b[39m ${ID}`)
     //Fork (audit M1): a slug this provider had nothing for a moment ago is not asked again (see META_MISS_TTL_MS)
     const ownMeta = IsMetaMiss(source.key, ID) ? Promise.reject(Error("No such entry (cached miss)")) : source.meta(ID)

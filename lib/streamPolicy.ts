@@ -97,7 +97,7 @@ export function OrderByHealth(streams: Stream[], probes: ReadonlyMap<Stream, Pro
     //user's network but crawl from this server's IP (a hoster that throttles datacenters, seen with MP4Upload). Only an
     //answer that was actually wrong goes last.
     if (probe.cut) return [group, dub, 2, 0, 0, 0]
-    if (probe.health === "muerto") return [group, dub, 3, 0, 0, 0]
+    if (probe.health === "dead") return [group, dub, 3, 0, 0, 0]
     //a rate that wasn't measured (a file too small to give one) goes after the measured ones of its class
     return [group, dub, probe.health === "ok" ? 0 : 1, probe.health === "ok" && !probe.hls ? 1 : 0, -(probe.kbps ?? -1), probe.ms]
   }
@@ -120,9 +120,9 @@ export function AnnotateStreams(streams: Stream[], probes: ReadonlyMap<Stream, P
   if (probes.size === 0) return streams
   return streams.map((stream) => {
     const probe = probes.get(stream)
-    //Silence when nothing was measured: a label is a fact, and "sin respuesta" on a source that works from the user's
+    //Silence when nothing was measured: a label is a fact, and "no response" on a source that works from the user's
     //house was worse than no label at all.
-    const note = !probe || probe.cut ? "" : probe.health === "muerto" ? "sin respuesta" : probe.kbps === undefined ? "" : FormatRate(probe.kbps)
+    const note = !probe || probe.cut ? "" : probe.health === "dead" ? "no response" : probe.kbps === undefined ? "" : FormatRate(probe.kbps)
     if (!note || typeof stream.name !== "string") return stream
     const lines = stream.name.split("\n"), at = lines.length > 1 ? 1 : 0
     lines[at] = `${lines[at]} · ${note}`

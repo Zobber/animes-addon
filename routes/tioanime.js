@@ -4,7 +4,6 @@ const DiskCache = require("../lib/diskCache.js");
 const cheerio = require("cheerio");
 const streamParser = require("../lib/streamParsing.js");
 const { CollectPages } = require("../lib/pagination.js");
-require('dotenv').config()//process.env.var
 
 exports.AiringCacheFile = './onair_titlesTIO.json'
 
@@ -25,7 +24,6 @@ exports.GetAiringAnime = async function () {
 exports.UpdateAiringAnimeFile = function () {
   return DiskCache.UpdateAiringCache(exports.AiringCacheFile, "TioAnime", () => this.GetAiringAnimeFromWeb())
 }
-//TODO
 exports.SearchTioAnime = async function (query, type = undefined, genreArr = undefined, url = undefined, page = undefined, gottenItems = 0) {
   if (!url && !query && !genreArr) throw Error("No arguments passed to SearchTioAnime()")
   let tioanimeURL = url
@@ -56,7 +54,6 @@ exports.SearchTioAnime = async function (query, type = undefined, genreArr = und
     })
   })
 }
-//TODO
 exports.GetAnimeBySlug = async function (slug) {
   return GetAnimeInfo(slug).then((data) => {
     if (!data) throw Error("Invalid response!")
@@ -121,7 +118,6 @@ exports.GetAnimeBySlug = async function (slug) {
     }
   })
 }
-//TODO
 exports.GetItemStreams = async function (slug, onlyInternal=true, epNumber = 1) {
   //if we don't get an episode number, use 1, that's how tioanime works
   return GetEpisodeLinks(slug, epNumber).then((data) => {
@@ -222,10 +218,6 @@ async function GetAnimeInfo(slug) {
         }
       }
     }
-
-    // $("body > div.Wrapper > div > div > div.Ficha.fchlt > div.Container > div:nth-child(3) > span").each((i, el) => {
-    //   animeInfo.alternative_titles.push($(el).text());
-    // });
 
     // Relacionados
     const relatedEls = $("#tioanime > div > div > aside > div > section > ul > li");
