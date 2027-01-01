@@ -2,15 +2,17 @@
 const app = require("./app")
 const fsPromises = require("fs/promises")
 
-app.listen(process.env.PORT || 3000, () => {
-  console.log(`\x1b[32manimes-addon is listening on port ${process.env.PORT || 3000}\x1b[39m`)
+const PORT = process.env.PORT || 3000
+const HOST = process.env.HOST || "127.0.0.1"
+app.listen(PORT, HOST, () => {
+  console.log(`\x1b[32manimes-addon is listening on ${HOST}:${PORT}\x1b[39m`)
   if (process.argv.includes('--launch')) {
     const OSC = '\u001B]';
     const BEL = '\u0007';
-    const url = `${OSC}8;;stremio://127.0.0.1:${process.env.PORT || 3000}/manifest.json${BEL}Open this link to install the running addon on the Stremio app${OSC}8;;${BEL}`
+    const url = `${OSC}8;;stremio://127.0.0.1:${PORT}/manifest.json${BEL}Open this link to install the running addon on the Stremio app${OSC}8;;${BEL}`
     console.log(url)
   } else if (process.argv.includes('--webLaunch')) {
-    const url = `http://127.0.0.1:${process.env.PORT || 3000}/manifest.json`
+    const url = `http://127.0.0.1:${PORT}/manifest.json`
     console.log('Open the following for a developement web Stremio session:', `https://staging.strem.io#?addonOpen=${encodeURIComponent(url)}`)
   }
   //On Vercel the function would pay this on every cold start: the lists fill on demand there

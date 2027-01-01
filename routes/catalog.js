@@ -157,15 +157,10 @@ function HandleCalendarRequest(req, res) {
   }))).then((promises) => {
     console.log("Promises allSettled")
     metasDetailed = promises.filter((prom) => prom.status === "fulfilled" && prom.value && Array.isArray(prom.value.videos)).map((el) => {
-      const m = el.value
+      const m = Validate.SanitizeMeta(el.value)
       //only upcoming videos; sites without real dates get estimated ones ("today" for the latest episode), so use the flag
-      const videos = m.videos.filter((video) => video.available === false).map((v) => ({ ...v, thumbnail: SafePublicWebUrl(v.thumbnail) }))
-      const links = Array.isArray(m.links) ? m.links.map((l) => {
-        if (!l || typeof l.url !== "string" || /^stremio:\/\//i.test(l.url)) return l
-        const safe = SafePublicWebUrl(l.url)
-        return safe ? { ...l, url: safe } : null
-      }).filter(Boolean) : m.links
-      return { ...m, poster: SafePublicWebUrl(m.poster), background: SafePublicWebUrl(m.background), website: SafePublicWebUrl(m.website), links, videos }
+      const videos = m.videos.filter((video) => video.available === false)
+      return { ...m, videos }
     })
 
     if (!res.headersSent) {

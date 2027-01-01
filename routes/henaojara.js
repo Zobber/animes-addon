@@ -1,8 +1,8 @@
 const HENAOJARA_BASE = "https://ww1.henaojara.net"
 
 const DiskCache = require("../lib/diskCache.js");
-const cheerio = require("cheerio");
 const streamParser = require("../lib/streamParsing.js");
+const Validate = require("../lib/validate.js");
 const { CollectPages } = require("../lib/pagination.js");
 
 exports.AiringCacheFile = './onairHENAOJARA_titles.json'
@@ -133,7 +133,7 @@ async function GetEpisodeLinks(slug, epNumber = 1) {
     const html = await episodeData(); //fetch the page once
     if (!html) return null;
 
-    const $ = cheerio.load(html);
+    const $ = streamParser.LoadHtml(html);
 
     const episodeLinks = {
       title: $("#l > div > h1").text().replace(/episodio \d+$/i, "").trim(),
@@ -173,7 +173,7 @@ async function GetEpisodeLinks(slug, epNumber = 1) {
       }).catch(() => {console.log("Failed to fetch server data"); return null});
     }
     const serverHTML = await serverData();
-    const $2 = (serverHTML) ? cheerio.load(serverHTML) : null; //a failed request used to throw and lose the download links too
+    const $2 = (serverHTML) ? streamParser.LoadHtml(serverHTML) : null; //a failed request used to throw and lose the download links too
     
     if ($2) {
       const lis = $2("li");
@@ -220,7 +220,7 @@ async function GetAnimeInfo(slug) {
     })
     if (!html) return null;
 
-    const $ = cheerio.load(html);
+    const $ = streamParser.LoadHtml(html);
     const scripts = $("script");
 
     const animeInfo = {
@@ -268,15 +268,17 @@ async function SearchAnimesBySpecificURL(henaojaraURL) {
       if (resp === undefined) throw Error(`Undefined response!`)
       return resp.text()
     })
-    const $ = cheerio.load(html);
+    const $ = streamParser.LoadHtml(html);
     const media = [];
     $("#m > section > div > article").each((_, el) => {
       const href = $(el).find("a").attr("href") || $(el).find("h3 > a").attr("href")
       if (!href) return
+      const slug = href.replace(/^\.?\/anime\//, "")
+      if (!Validate.IsSafeSlug(slug)) return
       media.push({
         title: $(el).find("h3").text() || $(el).find("figure > a > img").attr("alt"),
         cover: $(el).find("figure > a > img").attr("data-src") || $(el).find("figure > a > img").attr("src"),
-        slug: href.replace("./anime/", ""),
+        slug,
         type: $(el).find("figure > a > b").text(),
         url: HENAOJARA_BASE + href.replace('.', ''),
       });

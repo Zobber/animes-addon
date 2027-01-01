@@ -16,8 +16,10 @@ exports.GetAniZipMappings = async function (IDType, ID) {
   })
 }
 
+const IMDB_ID_RE = /^tt\d{1,10}$/
+
 exports.GetIMDBIDFromANIMEID = async function (IDType, ID, mappings = exports.GetAniZipMappings(IDType, ID)) {
-  return mappings.then((m) => m.imdb_id || Promise.reject(Error("No IMDB ID"))).catch(() => GetIMDBFromYunaMoe(IDType, ID))
+  return mappings.then((m) => (typeof m.imdb_id === "string" && IMDB_ID_RE.test(m.imdb_id)) ? m.imdb_id : Promise.reject(Error("No IMDB ID"))).catch(() => GetIMDBFromYunaMoe(IDType, ID))
 }
 
 async function GetIMDBFromYunaMoe(IDType, ID){
@@ -28,8 +30,8 @@ async function GetIMDBFromYunaMoe(IDType, ID){
     return resp.json()
   }).then((data) => {
     if (data === undefined) throw Error("Invalid response!")
-    //return first result
-    return data.imdb
+    //return first result (validated to prevent upstream path injection into Cinemeta/TMDB URLs)
+    return (typeof data.imdb === "string" && IMDB_ID_RE.test(data.imdb)) ? data.imdb : null
   })
 }
 

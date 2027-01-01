@@ -381,8 +381,9 @@ export function CreateFetch(baseFetch: FetchFn, options: FetchOptions = {}): Fet
       return toResponse({ status: resp.status, headers: cleanHeaders(resp.headers), body: await ReadLimited(resp), time: now() })
     }
     const reqHeaders = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
-    const privateHeader = reqHeaders.has("authorization") || reqHeaders.has("cookie") || reqHeaders.has("range")
-    //Fork: cache: "no-store" (and credentialed/range requests) skips the cache and shared downloads while keeping timeout, body cap and per-host limit
+    const hasSecretQuery = /[?&](?:api_key|apikey|access_token|token)=/i.test(url)
+    const privateHeader = reqHeaders.has("authorization") || reqHeaders.has("cookie") || reqHeaders.has("range") || hasSecretQuery
+    //Fork: cache: "no-store" (and credentialed/range/api_key requests) skips the cache and shared downloads while keeping timeout, body cap and per-host limit
     if (init?.cache === "no-store" || privateHeader) {
       const resp = await request(url, init)
       return toResponse({ status: resp.status, headers: cleanHeaders(resp.headers), body: await ReadLimited(resp), time: now() })

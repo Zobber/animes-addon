@@ -261,7 +261,7 @@ function HandleStreamRequest(req, res) {
       //Sites list anime by their romaji title: try it first, then the provider's (usually English) title, since the
       //romaji sometimes doesn't match a site's naming (e.g. AniList's "SPY×FAMILY" vs the sites' "Spy x Family")
       const searchTerms = [...new Set([romaji, metadata.title].filter(Boolean))].map((title) => ((season) && (parseInt(season) !== 1) && (parseInt(season) !== 0)) ? `${title} ${season}` : title)
-      console.log('Search terms:', searchTerms)
+      console.log('Search terms:', Validate.SanitizeLog(searchTerms))
       //Runs a source's search/match/streams chain with each search term until one succeeds
       const firstMatch = async (searchFn) => {
         let lastError = Error('No search terms!')
@@ -280,7 +280,7 @@ function HandleStreamRequest(req, res) {
       const sources = {}
       for (const p of Providers.PROVIDER_LIST.filter((p) => isActive(p.key))) {
         sources[p.label] = firstMatch((searchTerm) => Providers.FindEntries(p, searchTerm, { type: req.params.type, season }).then((entries) => {
-          console.log(`\x1b[36mGot ${p.label} entries:\x1b[39m`, entries.map((e) => e.title).join(", "))
+          console.log(`\x1b[36mGot ${p.label} entries:\x1b[39m`, Validate.SanitizeLog(entries.map((e) => e.title).join(", ")))
           return Providers.StreamsOfEntries(p, entries, onlyInternal, episode)
         }))
       }

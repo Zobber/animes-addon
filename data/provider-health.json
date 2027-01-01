@@ -1,89 +1,89 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T14:01:01.589Z",
+  "updatedAt": "2027-01-01T14:01:00.339Z",
   "providers": {
     "animeav1": {
       "status": "ok",
       "since": null,
-      "lastCheckedAt": "2026-12-30T14:00:28.699Z",
+      "lastCheckedAt": "2027-01-01T14:00:30.999Z",
       "consecutiveFailures": 0,
       "consecutiveSuccesses": 2,
       "lastError": null,
       "consecutiveSlow": 0,
       "metrics": {
-        "catalogMs": 3588,
-        "streamMs": 1091,
-        "catalogItems": 11
+        "catalogMs": 2530,
+        "streamMs": 1108,
+        "catalogItems": 13
       }
     },
     "henaojara": {
       "status": "ok",
       "since": null,
-      "lastCheckedAt": "2026-12-30T14:00:33.937Z",
+      "lastCheckedAt": "2027-01-01T14:00:36.358Z",
       "consecutiveFailures": 0,
-      "consecutiveSuccesses": 2,
+      "consecutiveSuccesses": 1,
       "lastError": null,
       "consecutiveSlow": 0,
       "metrics": {
-        "catalogMs": 8649,
-        "streamMs": 1804,
-        "catalogItems": 135
+        "catalogMs": 6341,
+        "streamMs": 1799,
+        "catalogItems": 139
       }
     },
     "tioanime": {
       "status": "ok",
       "since": null,
-      "lastCheckedAt": "2026-12-30T14:00:40.756Z",
+      "lastCheckedAt": "2027-01-01T14:00:43.173Z",
       "consecutiveFailures": 0,
       "consecutiveSuccesses": 2,
       "lastError": null,
       "consecutiveSlow": 0,
       "metrics": {
-        "catalogMs": 3850,
-        "streamMs": 806,
-        "catalogItems": 22
+        "catalogMs": 2973,
+        "streamMs": 858,
+        "catalogItems": 24
       }
     },
     "latanime": {
       "status": "ok",
       "since": null,
-      "lastCheckedAt": "2026-12-30T14:00:48.593Z",
+      "lastCheckedAt": "2027-01-01T14:00:48.669Z",
       "consecutiveFailures": 0,
-      "consecutiveSuccesses": 2,
+      "consecutiveSuccesses": 1,
       "lastError": null,
       "consecutiveSlow": 0,
       "metrics": {
-        "catalogMs": 1639,
-        "streamMs": 836,
+        "catalogMs": 1517,
+        "streamMs": 741,
         "catalogItems": 75
       }
     },
     "jkanime": {
       "status": "disabled",
       "since": "2026-12-30T14:00:53.192Z",
-      "lastCheckedAt": "2026-12-30T14:00:53.192Z",
+      "lastCheckedAt": "2027-01-01T14:00:52.549Z",
       "consecutiveFailures": 2,
       "consecutiveSuccesses": 0,
       "lastError": "meta: Invalid response!",
       "consecutiveSlow": 0,
       "metrics": {
-        "catalogMs": 1441,
+        "catalogMs": 1332,
         "streamMs": 2318,
-        "catalogItems": 31
+        "catalogItems": 35
       }
     },
     "monoschinos": {
       "status": "ok",
       "since": null,
-      "lastCheckedAt": "2026-12-30T14:00:56.279Z",
+      "lastCheckedAt": "2027-01-01T14:00:54.905Z",
       "consecutiveFailures": 0,
       "consecutiveSuccesses": 2,
       "lastError": null,
       "consecutiveSlow": 0,
       "metrics": {
-        "catalogMs": 2820,
-        "streamMs": 1173,
-        "catalogItems": 164
+        "catalogMs": 2672,
+        "streamMs": 846,
+        "catalogItems": 167
       }
     }
   }

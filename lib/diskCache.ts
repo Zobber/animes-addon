@@ -11,10 +11,18 @@ const safeName = (file: unknown): string => {
   const name = path.basename(String(file)).replace(/[^A-Za-z0-9._-]/g, "_").replace(/^\.+/, "_").slice(0, 100)
   return name || "cache.json"
 }
-const tmpPath = (file: string) => path.join(os.tmpdir(), safeName(file))
+const tmpDir = (): string => path.join(os.tmpdir(), `animes-addon-${typeof process.getuid === "function" ? process.getuid() : "cache"}`)
+export const TmpPath = (file: string): string => path.join(tmpDir(), safeName(file))
 //the project copy always lives in the working folder (every caller passes "./name.json"): a folder in the argument is ignored
 const mainPath = (file: string) => "./" + safeName(file)
 const WRITE_OPTIONS = { mode: 0o600 }
+
+async function ensurePrivateDir(filePath: string): Promise<void> {
+  const dir = path.dirname(filePath)
+  if (dir === "." || dir === "./") return
+  await fsPromises.mkdir(dir, { recursive: true, mode: 0o700 })
+  await fsPromises.chmod(dir, 0o700).catch(() => {})
+}
 
 //Fork (hardening): writes are atomic. The content goes to a temp file in the same folder and is renamed over the old copy,
 //so a process that dies mid-write leaves the old copy intact (plus a stray *.tmp that nothing reads) instead of a
@@ -28,6 +36,8 @@ export class CorruptCacheError extends Error { readonly code = "CORRUPT_CACHE" }
 //Moves the copy at `f` aside if it exists and is not valid JSON; resolves true when it did
 async function setAsideIfCorrupt(f: string): Promise<boolean> {
   if (!isJsonName(f)) return false
+  const st = await fsPromises.lstat(f).catch(() => null)
+  if (!st || st.isSymbolicLink() || !st.isFile()) return false
   const data = await fsPromises.readFile(f).catch(() => null)
   if (data === null || isValidJson(data)) return false
   await fsPromises.rename(f, CorruptPath(f)).catch(() => {})
@@ -36,6 +46,7 @@ async function setAsideIfCorrupt(f: string): Promise<boolean> {
 }
 
 async function writeAtomic(f: string, content: string | NodeJS.ArrayBufferView): Promise<void> {
+  await ensurePrivateDir(f)
   const temp = `${f}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`
   try {
     await fsPromises.writeFile(temp, content, WRITE_OPTIONS)
@@ -49,17 +60,17 @@ async function writeAtomic(f: string, content: string | NodeJS.ArrayBufferView):
 
 //Resolves true when saved somewhere, false when nowhere was writable
 export function WriteCacheFile(file: string, content: string | NodeJS.ArrayBufferView): Promise<boolean> {
-  if (process.env.VERCEL) return writeAtomic(tmpPath(file), content).then(() => true).catch(() => false) //./ is read-only on Vercel
+  if (process.env.VERCEL) return writeAtomic(TmpPath(file), content).then(() => true).catch(() => false) //./ is read-only on Vercel
   return writeAtomic(mainPath(file), content).then(() => true).catch(() =>
-    writeAtomic(tmpPath(file), content).then(() => true).catch(() => false))
+    writeAtomic(TmpPath(file), content).then(() => true).catch(() => false))
 }
 
 //Reads the newest of the project copy and the temp copy. A corrupt .json copy is set aside and the other copy is tried;
 //when no readable copy is left it rejects with CorruptCacheError (callers then rebuild the list, as for a missing file)
 export async function ReadCacheFile(file: string): Promise<Buffer> {
-  const stat = (f: string) => fsPromises.stat(f).then((st) => ({ f, t: st.mtimeMs })).catch(() => null)
+  const stat = (f: string) => fsPromises.lstat(f).then((st) => st.isFile() && !st.isSymbolicLink() ? { f, t: st.mtimeMs } : null).catch(() => null)
   const main = mainPath(file)
-  const found = (await Promise.all([stat(main), stat(tmpPath(file))])).filter((x): x is { f: string, t: number } => x !== null).sort((a, b) => b.t - a.t)
+  const found = (await Promise.all([stat(main), stat(TmpPath(file))])).filter((x): x is { f: string, t: number } => x !== null).sort((a, b) => b.t - a.t)
   if (!found.length) return fsPromises.readFile(main) //no copy at all: let readFile raise the usual ENOENT
   let corrupt = false
   for (const { f } of found) {

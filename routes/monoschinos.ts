@@ -1,9 +1,9 @@
 //Added by this fork: MonosChinos source.
 //Static HTML: listings and series pages are cards and links, the episode numbers come from one JSON request
 //(/ajax/ajax_pagination/{id}) and each episode page lists its hosters as base64 `data-player` attributes.
-import * as cheerio from "cheerio"
 import * as DiskCache from "../lib/diskCache"
 import * as streamParser from "../lib/streamParsing"
+import { IsSafeSlug } from "../lib/validate"
 import { CollectPages } from "../lib/pagination"
 
 const MONOSCHINOS_BASE = "https://monoschinos.st"
@@ -24,12 +24,12 @@ const EpisodeBase = (slug: string) => slug.replace(/-sub-espanol$/, "")
 
 //Cards of a listing page (/animes, /emision, /buscar): title, type badge and poster
 function ParseCards(html: string): Entry[] {
-  const $ = cheerio.load(html)
+  const $ = streamParser.LoadHtml(html)
   return $("a.card-wrap[href*='/anime/']").map((_, a): Entry | undefined => {
     const el = $(a)
     const slug = el.attr("href")?.match(/\/anime\/([^/?#]+)/)?.[1]
     const title = el.find("h3").first().text().trim()
-    if (!slug || !title || ADULT.test(`${title} ${slug} ${el.text()}`)) return undefined
+    if (!slug || !IsSafeSlug(slug) || !title || ADULT.test(`${title} ${slug} ${el.text()}`)) return undefined
     const img = el.find("img").first()
     return { title, slug, type: /pel[ií]cula/i.test(el.find("div.uppercase").first().text()) ? "movie" : "series", poster: img.attr("data-src") || undefined }
   }).get().filter((e): e is Entry => e !== undefined)
@@ -61,7 +61,7 @@ export async function SearchMonosChinos(query?: string, type?: string, genreArr?
 
 export async function GetAnimeBySlug(slug: string) {
   const html = await GetText(`${MONOSCHINOS_BASE}/anime/${slug}`)
-  const $ = cheerio.load(html)
+  const $ = streamParser.LoadHtml(html)
   const title = $("h1").first().text().trim()
   const genres = $("a[href*='/genero/']").map((_, a) => $(a).text().trim()).get().filter((g, i, all) => g && all.indexOf(g) === i)
   if (!title || genres.some((g) => ADULT.test(g))) throw Error("Invalid response!")
@@ -109,7 +109,7 @@ async function GetEpisodeLinks(slug: string, epNumber: number | string) {
   if (!resp.ok || resp.status !== 200) throw Error(`HTTP error! Status: ${resp.status}`)
   const html = await resp.text()
   if (!html) return null
-  const $ = cheerio.load(html)
+  const $ = streamParser.LoadHtml(html)
   const servers = $("button.play-video[data-player]").map((_, el) => {
     try {
       const embed = atob($(el).attr("data-player") || "").trim().replace("mega.nz/embed#!", "mega.nz/embed/")

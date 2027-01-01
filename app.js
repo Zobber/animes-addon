@@ -9,8 +9,14 @@ const { RateLimit } = require("./lib/rateLimit.js")
 const ProviderRank = require("./lib/providerRank.js") //source order: the user's, then the learned default (fork)
 
 app.disable("x-powered-by") //hardening (fork): don't advertise the framework
-//Behind Vercel's proxy the client IP is in X-Forwarded-For (needed by the rate limit); anywhere else, trust nobody
-if (process.env.VERCEL) app.set("trust proxy", 1)
+//Behind Vercel's proxy (or a configured reverse proxy via TRUST_PROXY) the client IP is in X-Forwarded-For; anywhere else, trust nobody
+const trustProxyRaw = process.env.TRUST_PROXY
+if (trustProxyRaw !== undefined && trustProxyRaw.trim() !== "") {
+  const v = trustProxyRaw.trim().toLowerCase()
+  app.set("trust proxy", v === "true" ? true : v === "false" ? false : /^\d+$/.test(v) ? Number(v) : trustProxyRaw.trim())
+} else if (process.env.VERCEL) {
+  app.set("trust proxy", 1)
+}
 
 require("./lib/http.js").Install() //shared cache, per-site limits and a browser User-Agent for every request to the sites
 
@@ -56,7 +62,7 @@ function ConfigureCSP(res) {
 const STATIC_FILES = new Set(["/logo.svg"])
 try { for (const f of require("fs").readdirSync("public")) STATIC_FILES.add(`/${f}`) } catch { /* no public/ in this bundle */ }
 const MANIFEST_PATH = /^\/(?:[^/]+\/)?manifest\.json\/?$/i
-app.use(RateLimit({ skip: (req) => MANIFEST_PATH.test(req.path) || STATIC_FILES.has(req.path), cost: (req) => Validate.RequestCost(req.path) })) //fork (audit M1): a calendar costs one token per id
+app.use(RateLimit({ skip: (req) => (MANIFEST_PATH.test(req.path) && req.path.length <= 520) || STATIC_FILES.has(req.path), cost: (req) => Validate.RequestCost(req.path, req.query) })) //fork (audit M1): calendar costs 1/id, /status?fresh=1 costs 5
 
 //Fork: the addon's logo (mirrored in public/logo.svg for README previews), served inline before express.static so it keeps immutable caching
 const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8fc7"/><stop offset="1" stop-color="#7d5cff"/></linearGradient></defs><rect width="256" height="256" rx="56" fill="url(#g)"/><path d="M96 74v108l92-54z" fill="#fff"/><path d="M204 30a24 24 0 1 0 22 34a19 19 0 0 1-22-34z" fill="#fff" fill-opacity=".92"/></svg>`
@@ -321,7 +327,7 @@ app.get("/:config/manifest.json", (req, res) => {
 //Fork: liveness probe for uptime monitors. No scraping and no external calls, so it says the function runs, not that the sites answer
 app.get("/healthz", (_req, res) => {
   res.header("Cache-Control", "no-store")
-  res.json({ ok: true, uptime: Math.round(process.uptime()) })
+  res.json({ ok: true })
 })
 
 app.get('/', (req, res) => {

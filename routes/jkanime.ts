@@ -1,9 +1,9 @@
 //Added by this fork: JKAnime source. Replaces the old disabled routes/jkanime.js.
 //Plain HTTP only: the directory embeds its listing as `var animes = {...}`, the episode list is one XHR (/ajax/episodes/{id}/1)
 //and each episode page embeds its hosters as `var servers = [...]`. No headless browser and no third-party API.
-import * as cheerio from "cheerio"
 import * as DiskCache from "../lib/diskCache"
 import * as streamParser from "../lib/streamParsing"
+import { IsSafeSlug } from "../lib/validate"
 import { CollectPages } from "../lib/pagination"
 
 const JKANIME_BASE = "https://jkanime.net"
@@ -25,7 +25,7 @@ async function GetText(url: string, init?: RequestInit): Promise<string> {
 
 //the JSON object assigned to a `var <name> = ...;` of the page's inline scripts (fork S-01: linear balanced scan)
 function InlineJson<T>(html: string, name: string): T | undefined {
-  const $ = cheerio.load(html)
+  const $ = streamParser.LoadHtml(html)
   const script = $("script").map((_, el) => $(el).html()).get().find((s) => s?.includes(`var ${name} =`))
   const json = streamParser.ExtractAssignment(script, `var ${name}`, ["[", "{"])
   if (!json) return undefined
@@ -34,7 +34,7 @@ function InlineJson<T>(html: string, name: string): T | undefined {
 
 const SlugOf = (url: string | undefined) => url?.match(/\/([^/?#]+)\/?(?:[?#].*)?$/)?.[1]
 const ToEntry = (el: JkListing): Entry | undefined => {
-  if (!el.title || !el.slug || ADULT.test(`${el.title} ${el.slug}`)) return undefined
+  if (!el.title || !el.slug || !IsSafeSlug(el.slug) || ADULT.test(`${el.title} ${el.slug}`)) return undefined
   return { title: el.title, slug: el.slug, type: /pel[ií]cula/i.test(el.tipo || "") ? "movie" : "series", poster: el.image || `${CDN_IMAGES}/image/${el.slug}.jpg`, overview: el.synopsis }
 }
 
@@ -65,7 +65,7 @@ export async function SearchJKAnime(query?: string, type?: string, genreArr?: st
   if (!url && !query) throw Error("No arguments passed to SearchJKAnime()") //genres aren't offered: their list includes the adult section
   if (page && page > 1) return [] //text searches return every match at once; asking again only repeats page 1
   const html = await GetText(url || `${JKANIME_BASE}/buscar/${encodeURIComponent(query as string)}/`) //a path segment: "Fate/Zero" must stay one
-  const $ = cheerio.load(html)
+  const $ = streamParser.LoadHtml(html)
   const found = $("div.page_directorio div.anime__item").map((_, el): Entry | undefined => {
     const href = $(el).find("a").first().attr("href")
     const slug = SlugOf(href)
@@ -82,7 +82,7 @@ export async function GetAnimeBySlug(slug: string) {
   const page = await fetch(`${JKANIME_BASE}/${slug}/`)
   if (!page.ok || page.status !== 200) throw Error(`HTTP error! Status: ${page.status}`)
   const cookie = page.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") //the CSRF token is bound to this session
-  const $ = cheerio.load(await page.text())
+  const $ = streamParser.LoadHtml(await page.text())
   const title = $("div.anime__details__content div.anime_info > h3").first().text().trim()
   const genres = $("div.anime__details__content div.anime_data li").filter((_, el) => $(el).text().includes("Generos:")).first().find("a").map((_, a) => $(a).text().trim()).get()
   if (!title || genres.some((g) => ADULT.test(g))) throw Error("Invalid response!")
@@ -143,7 +143,7 @@ async function GetEpisodeLinks(slug: string, epNumber?: number | string) {
     if (html) break
   }
   if (!html) return null
-  const $ = cheerio.load(html)
+  const $ = streamParser.LoadHtml(html)
   const servers = (InlineJson<JkServer[]>(html, "servers") || []).flatMap((s) => {
     try {
       const embed = atob(s.remote || "").trim().replace("mega.nz/embed#!", "mega.nz/embed/")

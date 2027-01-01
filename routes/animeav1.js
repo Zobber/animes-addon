@@ -1,8 +1,8 @@
 const ANIMEAV1_BASE = "https://animeav1.com"
 
 const DiskCache = require("../lib/diskCache.js");
-const cheerio = require("cheerio");
 const streamParser = require("../lib/streamParsing.js");
+const Validate = require("../lib/validate.js");
 const { CollectPages } = require("../lib/pagination.js");
 
 exports.AiringCacheFile = './onairAV1_titles.json'
@@ -143,7 +143,7 @@ async function GetEpisodeLinks(slug, epNumber = 1) {
     const html = await episodeData(); //fetch the page once
     if (!html) return null;
 
-    const $ = cheerio.load(html);
+    const $ = streamParser.LoadHtml(html);
 
     const episodeLinks = {
       title: $("body > div > div.container > main > article > div > div > header > div > div > a").text(),
@@ -222,7 +222,7 @@ async function GetAnimeInfo(slug) {
     })
     if (!html) return null;
 
-    const $ = cheerio.load(html);
+    const $ = streamParser.LoadHtml(html);
     const scripts = $("script");
 
     const metadataJSON = scripts.map((_, el) => $(el).html()).get().find(script => script?.includes("kit.start(app, element, {"));
@@ -286,7 +286,8 @@ async function GetAnimeInfo(slug) {
       const title = $(el).find("h3").text().trim();
       const relation = $(el).find("h3 + span").text().trim();
       if (href && title) {
-        const slug = href.match(/\/media\/([^/]+)/)?.[1] || href;
+        const slug = href.match(/\/media\/([^/?#]+)/)?.[1]
+        if (!Validate.IsSafeSlug(slug)) return
         relatedAnimes.push({
           title,
           relation,
@@ -327,16 +328,18 @@ async function SearchAnimesBySpecificURL(animeAV1URL) {
       if (resp === undefined) throw Error(`Undefined response!`)
       return resp.text()
     })
-    const $ = cheerio.load(html);
+    const $ = streamParser.LoadHtml(html);
     const media = [];
     $("body > div > div.container > main > section > div > article").each((_, el) => {
       const href = $(el).find("a").attr("href")
       if (!href) return
+      const slug = href.replace(/^\/media\//, "")
+      if (!Validate.IsSafeSlug(slug)) return
       media.push({
         title: $(el).find("header > h3").text(),
         cover: $(el).find("div > figure > img").attr("src"),
         synopsis: $(el).find("div > div > div > p").eq(1).text(),
-        slug: href.replace("/media/", ""),
+        slug,
         type: $(el).find("div > figure + div > div").text(),
         url: ANIMEAV1_BASE + href
       });

@@ -152,7 +152,9 @@ function normalizeExtractedUrl(value: unknown): string | null {
 //STREAM_DEADLINE_MS timer. The cap is far above any real page: the player config of the hosters we read (YourUpload,
 //MP4Upload, Uqload) sits in the first few KB of a page of under ~100 KB, and a packed script is a few KB
 export const MAX_PARSE_CHARS = 256 * 1024
+export const MAX_HTML_CHARS = 1024 * 1024 //cap untrusted third-party HTML before DOM parsing (cheerio/parse5/domutils DoS defense)
 export const LimitParseInput = (text: string): string => text.length > MAX_PARSE_CHARS ? text.slice(0, MAX_PARSE_CHARS) : text
+export const LoadHtml = (html: string) => cheerio.load(html.length > MAX_HTML_CHARS ? html.slice(0, MAX_HTML_CHARS) : html)
 //longest URL or value accepted by linear URL parsers
 const MAX_VALUE = 4096
 

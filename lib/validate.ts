@@ -4,6 +4,7 @@ import type { Request, Response, NextFunction } from "express"
 import { PROVIDERS, type ProviderKey } from "./providerStatus"
 import { OPT_IN_KEYS, PROVIDER_KEYS, PROVIDER_LIST } from "./providers"
 import { HealthDisabled } from "./providerHealth"
+import { SafePublicWebUrl } from "./http"
 
 const MAX_CONFIG = 500 //the configure page produces ~60 characters
 const MAX_ID = 400 //the longest real slug seen (AnimeAV1) has ~230 characters
@@ -211,7 +212,8 @@ export function CalendarIds(list: string): string[] {
 //disabled= is not read here: a calendar whose ids belong to a switched-off source is charged for them all the same (at most 15)
 //Case-insensitive and optional trailing slash to match Express's default router (otherwise /CATALOG/... or ...json/ bypasses cost)
 const CALENDAR_PATH = /\/catalog\/series\/calendar-videos\/calendarVideosIds=([^/]*)\.json\/?$/i
-export function RequestCost(path: string): number {
+export function RequestCost(path: string, query?: Record<string, unknown>): number {
+  if (/^\/status\/?$/i.test(path) && query?.fresh === "1") return 5 //fresh /status triggers live uncached probes to all providers
   const raw = CALENDAR_PATH.exec(path)?.[1]
   if (raw === undefined) return 1
   let list: string
@@ -222,8 +224,26 @@ export function RequestCost(path: string): number {
 //Fork: shared Express middleware for /:config/... routes (replaces 3 identical copies in catalog/meta/streams)
 export function ParseConfigMiddleware(req: Request, res: Response, next: NextFunction): void {
   res.locals.config = ParseConfig(req.params.config)
-  console.log("Config parameters:", res.locals.config)
+  console.log("Config parameters:", SanitizeLog(res.locals.config.toString()))
   next()
+}
+
+//Fork (H3/S-06): shared metadata URL sanitizer used by both /meta and /catalog (calendar)
+const SafeLinkUrl = (u: unknown): string | undefined => {
+  if (typeof u !== "string") return undefined
+  if (/^stremio:\/\//i.test(u) && !/[\x00-\x1f\x7f]/.test(u)) return u
+  return SafePublicWebUrl(u)
+}
+export function SanitizeMeta<T>(meta: T): T {
+  if (!meta || typeof meta !== "object") return meta
+  const out = { ...(meta as Record<string, unknown>) }
+  if ("poster" in out) out.poster = SafePublicWebUrl(out.poster)
+  if ("background" in out) out.background = SafePublicWebUrl(out.background)
+  if ("website" in out) out.website = SafePublicWebUrl(out.website)
+  if (Array.isArray(out.videos)) out.videos = out.videos.map((v) => v && typeof v === "object" ? { ...v, ...("thumbnail" in v && { thumbnail: SafePublicWebUrl((v as { thumbnail?: unknown }).thumbnail) }) } : v)
+  if (Array.isArray(out.links)) out.links = out.links.map((l) => l && typeof l === "object" ? { ...l, url: SafeLinkUrl((l as { url?: unknown }).url) } : null).filter((l): l is Record<string, unknown> => Boolean(l?.url))
+  if (Array.isArray(out.trailers)) out.trailers = out.trailers.filter((t) => typeof t?.source === "string" && (/^[A-Za-z0-9_-]{6,20}$/.test(t.source) || Boolean(SafePublicWebUrl(t.source))))
+  return out as T
 }
 
 //Split `key=value` on the first "=" only so values containing "=" (e.g. search="1+1=2") are not truncated

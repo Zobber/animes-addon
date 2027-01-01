@@ -19,6 +19,8 @@ function BuildTMDBRequest(rawUrl) {
 }
 const TMDB_API_BASE = "https://api.themoviedb.org/3"
 const CINEMETA_BASE = "https://v3-cinemeta.strem.io"
+const IMDB_ID_RE = /^tt\d{1,10}$/
+const RedactSecret = (err) => String(err).replace(/([?&](?:api_key|apikey|access_token|token)=)[^&\s]+/gi, "$1[REDACTED]")
 
 class Metadata {
   /**
@@ -54,7 +56,8 @@ class Metadata {
  * @returns {Promise<Object>} array of metadata objects or movie items
  */
   static GetTMDBMeta(imdbID, lang = undefined) {
-    const safeImdb = encodeURIComponent(String(imdbID))
+    if (typeof imdbID !== "string" || !IMDB_ID_RE.test(imdbID)) return Promise.reject(new Error("Invalid IMDB ID!"))
+    const safeImdb = encodeURIComponent(imdbID)
     const rawURL = (lang === undefined) ?
       `${TMDB_API_BASE}/find/${safeImdb}?external_source=imdb_id` :
       `${TMDB_API_BASE}/find/${safeImdb}?external_source=imdb_id&language=${encodeURIComponent(String(lang))}`;
@@ -85,7 +88,7 @@ class Metadata {
         return resp.json()
       }).then((data) => {
         if ((data === undefined)) return reject(new Error("Invalid response!"))
-        if (data.imdb_id === undefined) return reject(new Error("No IMDB ID found!"))
+        if (typeof data.imdb_id !== "string" || !IMDB_ID_RE.test(data.imdb_id)) return reject(new Error("No IMDB ID found!"))
         resolve(data.imdb_id)
       }).catch(e => {
         reject(e)
@@ -111,8 +114,9 @@ class Metadata {
    * @returns {Promise<Object>} array of metadata objects or movie items
    */
   static GetCinemetaMeta = function (imdbID, type = "movie") {
-    const cinemetaType = type === "anime" ? "series" : type
-    const reqURL = `${CINEMETA_BASE}/meta/${cinemetaType}/${imdbID}.json`
+    if (typeof imdbID !== "string" || !IMDB_ID_RE.test(imdbID)) return Promise.reject(new Error("Invalid IMDB ID!"))
+    const cinemetaType = type === "anime" ? "series" : String(type)
+    const reqURL = `${CINEMETA_BASE}/meta/${encodeURIComponent(cinemetaType)}/${encodeURIComponent(imdbID)}.json`
     return new Promise((resolve, reject) => {
       fetch(reqURL).then((resp) => {
         if (resp === undefined) return Promise.reject(new Error("Undefined response!"))
@@ -136,7 +140,8 @@ class Metadata {
   }
 
   static GetSpecialMeta(imdbID, episode, type="series"){
-    const reqURL = `${CINEMETA_BASE}/meta/${type}/${imdbID}.json`
+    if (typeof imdbID !== "string" || !IMDB_ID_RE.test(imdbID)) return Promise.reject(new Error("Invalid IMDB ID!"))
+    const reqURL = `${CINEMETA_BASE}/meta/${encodeURIComponent(String(type))}/${encodeURIComponent(imdbID)}.json`
     return fetch(reqURL).then((resp) => {
       if ((!resp.ok) || resp.status !== 200) throw new Error(`HTTP error! Status: ${resp.status}`)
       return resp.json()
@@ -158,7 +163,7 @@ class Metadata {
       console.log('\x1b[36mGot TMDB metadata:\x1b[39m', TMDBmeta.shortPrint())
       return TMDBmeta
     }).catch((reason) => {
-      console.error("\x1b[31mDidn't get TMDB metadata because:\x1b[39m " + reason + ", \x1b[33mtrying Cinemeta...\x1b[39m")
+      console.error("\x1b[31mDidn't get TMDB metadata because:\x1b[39m " + RedactSecret(reason) + ", \x1b[33mtrying Cinemeta...\x1b[39m")
       return Metadata.GetCinemetaMeta(imdbID, type).then((Cinemeta) => {
         console.log('\x1b[36mGot Cinemeta metadata:\x1b[39m', Cinemeta.shortPrint())
         return Cinemeta

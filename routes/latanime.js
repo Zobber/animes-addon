@@ -1,8 +1,8 @@
 const LATANIME_BASE = "https://latanime.org"
 
 const DiskCache = require("../lib/diskCache.js");
-const cheerio = require("cheerio");
 const streamParser = require("../lib/streamParsing.js");
+const Validate = require("../lib/validate.js");
 const { CollectPages } = require("../lib/pagination.js");
 
 /**
@@ -81,7 +81,7 @@ exports.GetAnimeBySlug = async function (slug) {
     if ((!resp.ok) || resp.status !== 200) throw Error(`HTTP error! Status: ${resp.status}`)
     return resp.text()
   })
-  const $ = cheerio.load(html)
+  const $ = streamParser.LoadHtml(html)
   //Fork: Latanime moved the series title to <h1 class="h2"> while the first <h2> became "Sinopsis"
   const title = $("h1").first().text().trim() || $("h2").first().text().trim()
   if (!title) throw Error("Invalid response!")
@@ -124,7 +124,7 @@ async function GetEpisodeLinks(slug, epNumber, title) {
     return resp.text()
   })
   if (!html) return null
-  const $ = cheerio.load(html)
+  const $ = streamParser.LoadHtml(html)
   //Fork: Latanime moved the episode heading to <h1> ("<title> - Episodio <n>") while <h2> became "Descargar capítulo ... Online"
   const heading = $("h1").first().text().trim() || $("h2").first().text().trim()
   title = title || heading.replace(/\s+-\s+(?:episodio\s+)?\d+$/i, "") || slug.replace(/-/g, " ")
@@ -146,12 +146,12 @@ async function SearchAnimesBySpecificURL(latanimeURL) {
     if ((!resp.ok) || resp.status !== 200) throw Error(`HTTP error! Status: ${resp.status}`)
     return resp.text()
   })
-  const $ = cheerio.load(html)
+  const $ = streamParser.LoadHtml(html)
   //Fork: Latanime uses <h2> in /emision and /animes cards and <h3> in /buscar cards
   return $("a[href*='/anime/']").filter((_, a) => $(a).find("h2, h3").length > 0).map((_, a) => {
     const el = $(a)
     const slug = el.attr("href")?.match(/\/anime\/([^/?#]+)/)?.[1]
-    if (!slug) return null
+    if (!Validate.IsSafeSlug(slug)) return null
     const title = el.find("h2, h3").first().text().trim()
     const label = el.find("span.opacity-75").first().text().trim()
     const rawPoster = el.find("img").attr("data-src") || el.find("img").attr("src")

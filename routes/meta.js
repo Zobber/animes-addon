@@ -9,25 +9,8 @@ const Providers = require('../lib/providers.js') //the registry: how to ask each
 const fuzzysort = require('fuzzysort')
 const Validate = require('../lib/validate.js') //limits on what clients can send (fork hardening)
 const { TitleFromSlug } = require('../lib/titleMatch.js')
-const { RunWithSignal, SafePublicWebUrl } = require('../lib/http.js') //fork: abort propagation and safe image/link URLs
-
-//Fork (H3/S-06): strip non-public or non-http(s) URLs from scraped metas (poster, background, thumbnails, links, trailers)
-const SafeLinkUrl = (u) => {
-  if (typeof u !== "string") return undefined
-  if (u.startsWith("stremio://") && !/[\x00-\x1f\x7f]/.test(u)) return u
-  return SafePublicWebUrl(u)
-}
-function SanitizeMeta(meta) {
-  if (!meta || typeof meta !== "object") return meta
-  const out = { ...meta }
-  if ("poster" in out) out.poster = SafePublicWebUrl(out.poster)
-  if ("background" in out) out.background = SafePublicWebUrl(out.background)
-  if ("website" in out) out.website = SafePublicWebUrl(out.website)
-  if (Array.isArray(out.videos)) out.videos = out.videos.map((v) => v && typeof v === "object" ? { ...v, ...("thumbnail" in v && { thumbnail: SafePublicWebUrl(v.thumbnail) }) } : v)
-  if (Array.isArray(out.links)) out.links = out.links.map((l) => l && typeof l === "object" ? { ...l, url: SafeLinkUrl(l.url) } : l).filter((l) => l?.url)
-  if (Array.isArray(out.trailers)) out.trailers = out.trailers.filter((t) => typeof t?.source === "string" && (/^[A-Za-z0-9_-]{6,20}$/.test(t.source) || SafePublicWebUrl(t.source)))
-  return out
-}
+const { RunWithSignal } = require('../lib/http.js') //fork: abort propagation
+const { SanitizeMeta } = Validate //fork (H3/S-06): shared metadata URL sanitizer
 
 /**
  * Tipical express middleware callback.
@@ -68,7 +51,7 @@ function HandleMetaRequest(req, res) { //always ends the response, so no next() 
     //Fork (audit M1): a slug this provider had nothing for a moment ago is not asked again (see META_MISS_TTL_MS)
     const ownMeta = IsMetaMiss(source.key, ID) ? Promise.reject(Error("No such entry (cached miss)")) : source.meta(ID)
     ownMeta.then(async (animeMeta) => {
-      console.log(`\x1b[36mGot ${source.label} metadata for:\x1b[39m`, animeMeta.name)
+      console.log(`\x1b[36mGot ${source.label} metadata for:\x1b[39m`, Validate.SanitizeLog(animeMeta.name))
       animeMeta = SanitizeMeta(await WithAliases(source, ID, animeMeta, res.locals.config))
       if (res.headersSent) return
       res.header('Cache-Control', MetaCache(animeMeta))

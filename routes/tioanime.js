@@ -1,8 +1,8 @@
 const TIOANIME_BASE = "https://tioanime.com"
 
 const DiskCache = require("../lib/diskCache.js");
-const cheerio = require("cheerio");
 const streamParser = require("../lib/streamParsing.js");
+const Validate = require("../lib/validate.js");
 const { CollectPages } = require("../lib/pagination.js");
 
 exports.AiringCacheFile = './onair_titlesTIO.json'
@@ -143,7 +143,7 @@ async function GetEpisodeLinks(slug, epNumber = 1) {
     const html = await episodeData(); //fetch the page once
     if (!html) return null;
 
-    const $ = cheerio.load(html);
+    const $ = streamParser.LoadHtml(html);
 
     const episodeLinks = {
       title: $("#tioanime > div > div > aside > h1").text().replace(/\d+$/, "").trim(), //remove ep. number if present
@@ -181,7 +181,7 @@ async function GetAnimeInfo(slug) {
     })
     if (!html) return null;
 
-    const $ = cheerio.load(html);
+    const $ = streamParser.LoadHtml(html);
 
     const scripts = $("script");
     const nextAiringInfo = streamParser.LimitParseInput(html).match(/Proximo episodio: <span>([^<]{1,64})<\/span>/)?.[1];
@@ -228,7 +228,8 @@ async function GetAnimeInfo(slug) {
       const title = $(el).find("h3.title").text().trim();
       const relation = "Cronología"; //$(el).find("article > div.thumb > span.anime-type-peli").text().trim();
       if (href && title) {
-        const slug = href.match(/\/anime\/([^/]+)/)?.[1] || href;
+        const slug = href.match(/\/anime\/([^/?#]+)/)?.[1]
+        if (!Validate.IsSafeSlug(slug)) return
         relatedAnimes.push({
           title,
           relation,
@@ -259,16 +260,18 @@ async function SearchAnimesBySpecificURL(tioanimeURL, defaultType) {
       if (resp === undefined) throw Error(`Undefined response!`)
       return resp.text()
     })
-    const $ = cheerio.load(html);
+    const $ = streamParser.LoadHtml(html);
     const media = [];
     $("main > ul > li").each((_, el) => {
       const href = $(el).find("a").attr("href")
       if (!href) return
+      const slug = href.replace(/^\/anime\//, "")
+      if (!Validate.IsSafeSlug(slug)) return
       const imgSrc = $(el).find("img").attr("src")
       media.push({
         title: $(el).find("h3").text(),
         cover: imgSrc ? `${TIOANIME_BASE}${imgSrc}` : undefined,
-        slug: href.replace("/anime/", ""),
+        slug,
         url: TIOANIME_BASE + href,
         ...(defaultType ? { type: defaultType } : {})
       });
