@@ -75,6 +75,31 @@ app.set('view engine', 'ejs');
 //Fork: "animeav1:", "henaojara:"... for every provider in the registry (lib/providers.ts), in its order (animeflv: and animejara: are disabled upstream)
 const PROVIDER_PREFIXES = require("./lib/providers.js").PROVIDER_KEYS.map((key) => `${key}:`)
 
+const AV1_TIO_GENRES = [
+  "accion", "artes-marciales", "aventura", "carreras", "ciencia-ficcion", "comedia",
+  "demencia", "demonios", "deportes", "drama", "ecchi", "escolares", "espacial", "fantasia",
+  "harem", "historico", "infantil", "josei", "juegos", "magia", "mecha", "militar", "misterio",
+  "musica", "parodia", "policia", "psicologico", "recuentos-de-la-vida", "romance", "samurai",
+  "seinen", "shoujo", "shounen", "sobrenatural", "superpoderes", "suspenso", "terror", "vampiros",
+  "yaoi", "yuri"
+]
+const HENAOJARA_GENRES = [
+  "accion", "aenime", "anime-latino", "artes-marciales", "aventura", "aventuras", "blu-ray",
+  "carreras", "castellano", "ciencia-ficcion", "comedia", "comida", "cyberpunk", "demencia", "dementia",
+  "demonios", "deportes", "drama", "ecchi", "escolares", "escuela", "espacial", "fantasia", "gore",
+  "harem", "historia-paralela", "historico", "horror", "infantil", "josei", "juegos", "latino", "lucha",
+  "magia", "mecha", "militar", "misterio", "monogatari", "musica", "parodia", "parodias", "policia",
+  "psicologico", "recuentos-de-la-vida", "recuerdos-de-la-vida", "romance", "samurai", "seinen", "shojo",
+  "shonen", "shoujo", "shounen", "shounen-ai", "sobrenatural", "superpoderes", "suspenso", "terror", "vampiros", "yaoi", "yuri"
+]
+const LATANIME_GENRES = [
+  "accion", "aventura", "carreras", "ciencia-ficcion", "comedia", "cyberpunk", "deportes", "drama",
+  "ecchi", "escolares", "fantasia", "gore", "harem", "horror", "josei", "lucha", "magia", "mecha", "militar",
+  "misterio", "musica", "parodias", "psicologico", "recuerdos-de-la-vida", "seinen", "shojo", "shonen",
+  "sobrenatural", "vampiros", "yaoi", "yuri", "latino", "espacial", "historico", "samurai", "artes-marciales",
+  "demonios", "romance", "dementia", "policia", "castellano", "historia-paralela", "donghua", "suspenso", "isekai"
+]
+
 function ReadManifest() {
   return Promise.resolve().then(() => {
 
@@ -90,12 +115,7 @@ function ReadManifest() {
           extra: [{ name: "search", isRequired: true },
           {
             name: "genre",
-            options: ["accion", "artes-marciales", "aventura", "carreras", "ciencia-ficcion", "comedia",
-              "demencia", "demonios", "deportes", "drama", "ecchi", "escolares", "espacial", "fantasia",
-              "harem", "historico", "infantil", "josei", "juegos", "magia", "mecha", "militar", "misterio",
-              "musica", "parodia", "policia", "psicologico", "recuentos-de-la-vida", "romance", "samurai",
-              "seinen", "shoujo", "shounen", "sobrenatural", "superpoderes", "suspenso", "terror", "vampiros",
-              "yaoi", "yuri"],
+            options: AV1_TIO_GENRES,
             optionsLimit: 1, isRequired: false
           },
           { name: "skip", isRequired: false }
@@ -106,13 +126,7 @@ function ReadManifest() {
           extra: [{ name: "search", isRequired: true },
           {
             name: "genre",
-            options: ["accion", "aenime", "anime-latino", "artes-marciales", "aventura", "aventuras", "blu-ray",
-              "carreras", "castellano", "ciencia-ficcion", "comedia", "comida", "cyberpunk", "demencia", "dementia",
-              "demonios", "deportes", "drama", "ecchi", "escolares", "escuela", "espacial", "fantasia", "gore",
-              "harem", "historia-paralela", "historico", "horror", "infantil", "josei", "juegos", "latino", "lucha",
-              "magia", "mecha", "militar", "misterio", "monogatari", "musica", "parodia", "parodias", "policia",
-              "psicologico", "recuentos-de-la-vida", "recuerdos-de-la-vida", "romance", "samurai", "seinen", "shojo",
-              "shonen", "shoujo", "shounen", "shounen-ai", "sobrenatural", "superpoderes", "suspenso", "terror", "vampiros", "yaoi", "yuri"],
+            options: HENAOJARA_GENRES,
             optionsLimit: 1, isRequired: false
           },
           { name: "skip", isRequired: false }
@@ -123,11 +137,7 @@ function ReadManifest() {
           extra: [{ name: "search", isRequired: true },
           {
             name: "genre",
-            options: ["accion", "aventura", "carreras", "ciencia-ficcion", "comedia", "cyberpunk", "deportes", "drama",
-              "ecchi", "escolares", "fantasia", "gore", "harem", "horror", "josei", "lucha", "magia", "mecha", "militar",
-              "misterio", "musica", "parodias", "psicologico", "recuerdos-de-la-vida", "seinen", "shojo", "shonen",
-              "sobrenatural", "vampiros", "yaoi", "yuri", "latino", "espacial", "historico", "samurai", "artes-marciales",
-              "demonios", "romance", "dementia", "policia", "castellano", "historia-paralela", "donghua", "suspenso", "isekai"],
+            options: LATANIME_GENRES,
             optionsLimit: 1, isRequired: false
           },
           { name: "skip", isRequired: false }
@@ -138,12 +148,7 @@ function ReadManifest() {
           extra: [{ name: "search", isRequired: true },
           {
             name: "genre",
-            options: ["accion", "artes-marciales", "aventura", "carreras", "ciencia-ficcion", "comedia",
-              "demencia", "demonios", "deportes", "drama", "ecchi", "escolares", "espacial", "fantasia",
-              "harem", "historico", "infantil", "josei", "juegos", "magia", "mecha", "militar", "misterio",
-              "musica", "parodia", "policia", "psicologico", "recuentos-de-la-vida", "romance", "samurai",
-              "seinen", "shoujo", "shounen", "sobrenatural", "superpoderes", "suspenso", "terror", "vampiros",
-              "yaoi", "yuri"],
+            options: AV1_TIO_GENRES,
             optionsLimit: 1, isRequired: false
           },
           { name: "skip", isRequired: false }
@@ -162,12 +167,7 @@ function ReadManifest() {
           extra: [
             {
               name: "genre",
-              options: ["accion", "artes-marciales", "aventura", "carreras", "ciencia-ficcion", "comedia",
-                "demencia", "demonios", "deportes", "drama", "ecchi", "escolares", "espacial", "fantasia",
-                "harem", "historico", "infantil", "josei", "juegos", "magia", "mecha", "militar", "misterio",
-                "musica", "parodia", "policia", "psicologico", "recuentos-de-la-vida", "romance", "samurai",
-                "seinen", "shoujo", "shounen", "sobrenatural", "superpoderes", "suspenso", "terror", "vampiros",
-                "yaoi", "yuri"],
+              options: AV1_TIO_GENRES,
               optionsLimit: 1, isRequired: true
             },
             { name: "skip", isRequired: false }
@@ -178,13 +178,7 @@ function ReadManifest() {
           extra: [
             {
               name: "genre",
-              options: ["accion", "aenime", "anime-latino", "artes-marciales", "aventura", "aventuras", "blu-ray",
-                "carreras", "castellano", "ciencia-ficcion", "comedia", "comida", "cyberpunk", "demencia", "dementia",
-                "demonios", "deportes", "drama", "ecchi", "escolares", "escuela", "espacial", "fantasia", "gore",
-                "harem", "historia-paralela", "historico", "horror", "infantil", "josei", "juegos", "latino", "lucha",
-                "magia", "mecha", "militar", "misterio", "monogatari", "musica", "parodia", "parodias", "policia",
-                "psicologico", "recuentos-de-la-vida", "recuerdos-de-la-vida", "romance", "samurai", "seinen", "shojo",
-                "shonen", "shoujo", "shounen", "shounen-ai", "sobrenatural", "superpoderes", "suspenso", "terror", "vampiros", "yaoi", "yuri"],
+              options: HENAOJARA_GENRES,
               optionsLimit: 1, isRequired: true
             },
             { name: "skip", isRequired: false }
@@ -195,11 +189,7 @@ function ReadManifest() {
           extra: [
             {
               name: "genre",
-              options: ["accion", "aventura", "carreras", "ciencia-ficcion", "comedia", "cyberpunk", "deportes", "drama",
-                "ecchi", "escolares", "fantasia", "gore", "harem", "horror", "josei", "lucha", "magia", "mecha", "militar",
-                "misterio", "musica", "parodias", "psicologico", "recuerdos-de-la-vida", "seinen", "shojo", "shonen",
-                "sobrenatural", "vampiros", "yaoi", "yuri", "latino", "espacial", "historico", "samurai", "artes-marciales",
-                "demonios", "romance", "dementia", "policia", "castellano", "historia-paralela", "donghua", "suspenso", "isekai"],
+              options: LATANIME_GENRES,
               optionsLimit: 1, isRequired: true
             },
             { name: "skip", isRequired: false }
@@ -210,12 +200,7 @@ function ReadManifest() {
           extra: [
             {
               name: "genre",
-              options: ["accion", "artes-marciales", "aventura", "carreras", "ciencia-ficcion", "comedia",
-                "demencia", "demonios", "deportes", "drama", "ecchi", "escolares", "espacial", "fantasia",
-                "harem", "historico", "infantil", "josei", "juegos", "magia", "mecha", "militar", "misterio",
-                "musica", "parodia", "policia", "psicologico", "recuentos-de-la-vida", "romance", "samurai",
-                "seinen", "shoujo", "shounen", "sobrenatural", "superpoderes", "suspenso", "terror", "vampiros",
-                "yaoi", "yuri"],
+              options: AV1_TIO_GENRES,
               optionsLimit: 1, isRequired: true
             },
             { name: "skip", isRequired: false }
@@ -353,6 +338,7 @@ app.get("/configure", (req, res) => {
       status: Status.PeekStatus(),
       providers: PROVIDERS,
       order: ProviderRank.RankProviders(), //rows in the order the default gives today
+      defaultOrder: ProviderRank.RankProviders(),
       orderChosen: false,
       unavailable: Validate.OPT_IN_SOURCES, //hosts that can't work from here: shown inert on the page
       healthDisabled: [...HealthDisabled()] //fork: providers disabled by data/provider-health.json
@@ -374,6 +360,7 @@ app.get("/:config/configure", (req, res) => {
       status: Status.PeekStatus(),
       providers: PROVIDERS,
       order: ProviderRank.RankProviders(config),
+      defaultOrder: ProviderRank.RankProviders(),
       orderChosen: Validate.ParseOrder(config.get("order")).length > 0, //only a user-made order goes back into the URL
       unavailable: Validate.OPT_IN_SOURCES, //hosts that can't work from here: shown inert on the page
       healthDisabled: [...HealthDisabled()] //fork: providers disabled by data/provider-health.json

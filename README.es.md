@@ -66,6 +66,7 @@ https://<host>/<ajustes>/manifest.json
 | `audio` | `latino`, `castellano` | Prioriza los doblajes elegidos sin ocultar otros enlaces |
 | `maxResults` | `1`–`30` | Limita la cantidad de streams devueltos |
 | `sources` | `jkanime` | Activa fuentes opcionales |
+| `providers` | IDs de fuentes | Reactiva fuentes pausadas temporalmente por salud |
 | `externalStreams` | `true` | Añade enlaces externos para abrir en el navegador |
 | `onAirCatalogs` | IDs de fuentes | Agrega catálogos «En Emisión» al manifest |
 

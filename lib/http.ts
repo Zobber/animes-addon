@@ -43,6 +43,7 @@ const normalizeHost = (hostname: string): string => hostname.toLowerCase().repla
 export function AssertPublicUrl(input: string | URL): URL {
   const u = new URL(input)
   if (u.protocol !== "https:" && u.protocol !== "http:") throw Error(`Blocked protocol ${u.protocol}`)
+  if (u.username || u.password) throw new BlockedHostError("Blocked credentials in URL")
   const host = normalizeHost(u.hostname)
   if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".internal") || host.endsWith(".local")
     || PRIVATE_V4.test(host) || host === "::1" || host === "::" || /^(?:fc|fd|fe[89ab])/.test(host) || host.startsWith("::ffff:")
@@ -358,7 +359,9 @@ export function CreateFetch(baseFetch: FetchFn, options: FetchOptions = {}): Fet
       const w2 = (ra2 === null) ? NaN : (/^\d+$/.test(ra2.trim())) ? Number(ra2) * 1000 : Date.parse(ra2) - now()
       if (w2 > maxRetryWait) {
         const pause = Math.min(w2, MAX_PAUSE_MS) //fork: bound Retry-After so a hostile/broken host cannot permanently blackhole itself
+        pausedUntil.delete(host)
         pausedUntil.set(host, now() + pause)
+        while (pausedUntil.size > 500) pausedUntil.delete(pausedUntil.keys().next().value as string)
         console.error(`\x1b[31m${host} rate limited us, pausing requests to it for ${Math.round(pause / 1000)}s\x1b[39m`)
       }
     }

@@ -152,7 +152,8 @@ class Metadata {
         const parsedID=el.id.split(":")
         return ((el.season===0)&&(el.episode===epNum))||((Number(parsedID[1])===0)&&(Number(parsedID[2])===epNum))//redundant search on keys and ID
       })
-      return new Metadata(special?.id, data.meta.moviedb_id, type, special?.title || special?.name, special?.overview, special?.released)
+      if (!special) throw new Error("Special episode not found")
+      return new Metadata(special.id, data.meta.moviedb_id, type, special.title || special.name, special.overview, special.released)
     })
   }
 

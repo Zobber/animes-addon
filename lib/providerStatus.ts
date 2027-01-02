@@ -12,7 +12,7 @@ export const OUTCOME_MAX_AGE_MS = 15 * 60 * 1000
 const outcomes = new Map<ProviderKey, StreamOutcome>()
 
 //Errors that only mean "this show isn't on that site" (or a datacenter-blocked search route while the site itself works) are not outages
-const NOT_AN_OUTAGE = /^(?:No (?:search results|streams)|Empty response)!?$/i
+const NOT_AN_OUTAGE = /^(?:No (?:search results|streams|search terms)|Empty response)!?$/i
 export const IsNotAnOutage = (failure: unknown): boolean =>
   (failure as { code?: unknown } | null)?.code === "SEARCH_BLOCKED" ||
   NOT_AN_OUTAGE.test(String((failure as { message?: unknown } | null)?.message ?? failure))

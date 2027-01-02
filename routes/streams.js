@@ -242,7 +242,7 @@ function HandleStreamRequest(req, res) {
     animeIMDBIDPromise.then((imdbID) => {
       if (!imdbID || imdbID === "null") throw Error("No IMDB ID")
       let metaProm
-      if ((season) && (parseInt(season) === 0) && (req.params.type==="series")){
+      if ((season) && (parseInt(season) === 0) && (req.params.type === "series" || req.params.type === "anime")){
         console.log(`\x1b[33mGot a "special", searching Cinemeta with:`, imdbID, "to get the special's title:\x1b[39m")
         metaProm=Metadata.GetSpecialMeta(imdbID,episode)
       } else {
@@ -262,6 +262,18 @@ function HandleStreamRequest(req, res) {
       //romaji sometimes doesn't match a site's naming (e.g. AniList's "SPY×FAMILY" vs the sites' "Spy x Family")
       const searchTerms = [...new Set([romaji, metadata.title].filter(Boolean))].map((title) => ((season) && (parseInt(season) !== 1) && (parseInt(season) !== 0)) ? `${title} ${season}` : title)
       console.log('Search terms:', Validate.SanitizeLog(searchTerms))
+      //Fork (S-05): Apotoxin obeys disabled= like the rest (it has no PROVIDERS key, so SourceDisabled is the check)
+      const apotoxinp = (apotoxinOn && metadata.imdbID) ? apotoxinAPI.SearchApotoxin(metadata.imdbID, req.params.type, season, episode, onlyInternal) : undefined
+      //Fork: if neither romaji nor metadata provided a search term (e.g. an unindexed special), don't invoke StartSources with
+      //synthetic "No search terms!" failures that would falsely mark every provider down in /status and ProviderRank
+      if (searchTerms.length === 0 && !apotoxinp) {
+        stopTimers()
+        if (!res.headersSent) {
+          res.header('Cache-Control', CLIENT_CACHE.failure)
+          res.json({ streams, message: "Failed getting streams", ...Validate.HealthNotice(config) })
+        }
+        return
+      }
       //Runs a source's search/match/streams chain with each search term until one succeeds
       const firstMatch = async (searchFn) => {
         let lastError = Error('No search terms!')
@@ -278,14 +290,14 @@ function HandleStreamRequest(req, res) {
       //Fork: one search-and-stream chain for every provider (lib/providers.ts FindEntries/StreamsOfEntries); what makes a site differ
       //(Henaojara's seasons, Latanime's dubs...) is declared on its registry entry
       const sources = {}
-      for (const p of Providers.PROVIDER_LIST.filter((p) => isActive(p.key))) {
-        sources[p.label] = firstMatch((searchTerm) => Providers.FindEntries(p, searchTerm, { type: req.params.type, season }).then((entries) => {
-          console.log(`\x1b[36mGot ${p.label} entries:\x1b[39m`, Validate.SanitizeLog(entries.map((e) => e.title).join(", ")))
-          return Providers.StreamsOfEntries(p, entries, onlyInternal, episode)
-        }))
+      if (searchTerms.length > 0) {
+        for (const p of Providers.PROVIDER_LIST.filter((p) => isActive(p.key))) {
+          sources[p.label] = firstMatch((searchTerm) => Providers.FindEntries(p, searchTerm, { type: req.params.type, season }).then((entries) => {
+            console.log(`\x1b[36mGot ${p.label} entries:\x1b[39m`, Validate.SanitizeLog(entries.map((e) => e.title).join(", ")))
+            return Providers.StreamsOfEntries(p, entries, onlyInternal, episode)
+          }))
+        }
       }
-      //Fork (S-05): Apotoxin obeys disabled= like the rest (it has no PROVIDERS key, so SourceDisabled is the check)
-      const apotoxinp = apotoxinOn ? apotoxinAPI.SearchApotoxin(metadata.imdbID, req.params.type, season, episode, onlyInternal) : undefined
       attach(startSources({ ...sources, ...(apotoxinp && { Apotoxin: apotoxinp }) }))
     })).catch((err) => {
       console.error('\x1b[31mFailed on metadata search because:\x1b[39m ' + err)

@@ -132,7 +132,8 @@ async function GetEpisodeLinks(slug, epNumber = 1) {
   try {
     const episodeData = async () => {
       if (!slug) return null
-      const url = epNumber ? `${ANIMEAV1_BASE}/media/${slug}/${epNumber}` : `${ANIMEAV1_BASE}/media/${slug}`
+      const hasEp = epNumber !== undefined && epNumber !== ""
+      const url = hasEp ? `${ANIMEAV1_BASE}/media/${slug}/${epNumber}` : `${ANIMEAV1_BASE}/media/${slug}`
       const resp = await fetch(url)
       if (resp === undefined) throw Error(`Undefined response!`)
       if (resp.status === 404) return null

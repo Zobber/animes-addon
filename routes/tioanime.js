@@ -132,7 +132,8 @@ async function GetEpisodeLinks(slug, epNumber = 1) {
   try {
     const episodeData = async () => {
       if (!slug) return null
-      const url = epNumber ? `${TIOANIME_BASE}/ver/${slug}-${epNumber}` : `${TIOANIME_BASE}/ver/${slug}`
+      const hasEp = epNumber !== undefined && epNumber !== ""
+      const url = hasEp ? `${TIOANIME_BASE}/ver/${slug}-${epNumber}` : `${TIOANIME_BASE}/ver/${slug}`
       const resp = await fetch(url)
       if (resp === undefined) throw Error(`Undefined response!`)
       if (resp.status === 404) return null

@@ -122,7 +122,8 @@ async function GetEpisodeLinks(slug, epNumber = 1) {
     const dubLang = /latino/.test(slug) ? "lat" : /castellano/.test(slug) ? "esp" : undefined
     const episodeData = async () => {
       if (!slug) return null
-      const url = epNumber ? `${HENAOJARA_BASE}/ver/${slug}-${epNumber}` : `${HENAOJARA_BASE}/ver/${slug}`
+      const hasEp = epNumber !== undefined && epNumber !== ""
+      const url = hasEp ? `${HENAOJARA_BASE}/ver/${slug}-${epNumber}` : `${HENAOJARA_BASE}/ver/${slug}`
       const resp = await fetch(url)
       if (resp === undefined) throw Error(`Undefined response!`)
       if (resp.status === 404) return null

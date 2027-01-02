@@ -152,9 +152,10 @@ async function GetEpisodeLinks(slug: string, epNumber?: number | string) {
       return [{ name: streamParser.getServerTitle(new URL(embed).hostname), embed, dub: s.lang !== undefined && s.lang !== 1, dubLang }]
     } catch { return [] }
   })
+  const parsedEp = $("div.page-content div.langopcs h1").text().match(/episodio (\d+)/i)?.[1]
   return {
     title: $("div.video_i > a").first().text().trim(),
-    number: Number($("div.page-content div.langopcs h1").text().match(/episodio (\d+)/i)?.[1]) || (epNumber === undefined ? undefined : Number(epNumber)),
+    number: parsedEp !== undefined ? Number(parsedEp) : (epNumber === undefined || epNumber === "" ? undefined : Number(epNumber)),
     servers
   }
 }

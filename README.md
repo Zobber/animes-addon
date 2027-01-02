@@ -66,6 +66,7 @@ https://<host>/<settings>/manifest.json
 | `audio` | `latino`, `castellano` | Promotes matching dub streams while preserving other links |
 | `maxResults` | `1`–`30` | Caps returned stream count |
 | `sources` | `jkanime` | Enables opt-in sources |
+| `providers` | Source IDs | Re-enables sources temporarily paused by health checks |
 | `externalStreams` | `true` | Appends browser-only embed links after playable streams |
 | `onAirCatalogs` | Source IDs | Adds On Air catalogs to the manifest |
 

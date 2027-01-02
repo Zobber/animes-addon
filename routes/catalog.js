@@ -140,15 +140,13 @@ function HandleCalendarRequest(req, res) {
       if (!calendarProvider) return Promise.reject(Error("No active calendar provider"))
       let animeIMDBIDPromise
       const ID = idDetails[1] //We want the second part of the videoID, which is the kitsu ID
-      const season = undefined //calendar IDs (kitsu:, mal:...) carry no season; reading an undeclared one threw a ReferenceError
       console.log(`\x1b[33mGot ${videoID} ID:\x1b[39m ${ID}`)
       animeIMDBIDPromise = relationsAPI.GetIMDBIDFromANIMEID(videoID, ID)
       return animeIMDBIDPromise.then((imdbID) => { //returned, so a failure is just a missing item instead of an unhandled rejection
         if (!imdbID || imdbID === "null") throw Error("No IMDB ID")
         return Metadata.GetMediaMeta(imdbID, "series")
       }).then((metadata) => {
-        const searchTerm = ((season !== undefined) && (season) && (parseInt(season) !== 1)) ? `${metadata.title} ${season}` : metadata.title
-        return Providers.FindEntries(calendarProvider, searchTerm, { type: "series" }).then((entries) => {
+        return Providers.FindEntries(calendarProvider, metadata.title, { type: "series" }).then((entries) => {
           console.log(`\x1b[36mGot ${calendarProvider.label} entry:\x1b[39m`, entries[0].title)
           return calendarProvider.meta(entries[0].slug)
         })
@@ -165,7 +163,7 @@ function HandleCalendarRequest(req, res) {
 
     if (!res.headersSent) {
       res.header('Cache-Control', CLIENT_CACHE.meta)
-      res.json({ metasDetailed })
+      res.json({ metasDetailed, ...Validate.HealthNotice(res.locals.config) })
     }
   }).catch((err) => { //fork: without it a malformed meta (no videos) left the request hanging and the rejection unhandled
     console.error('\x1b[31mFailed on calendar because:\x1b[39m ' + err)

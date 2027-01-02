@@ -98,7 +98,8 @@ export async function GetAnimeBySlug(slug: string) {
 }
 
 export async function GetItemStreams(slug: string, onlyInternal = true, epNumber?: number | string) {
-  const data = await GetEpisodeLinks(slug, epNumber || 1) //a movie is asked without an episode: its only one is the first
+  const ep = (epNumber !== undefined && epNumber !== "") ? epNumber : 1 //a movie is asked without an episode: its only one is the first
+  const data = await GetEpisodeLinks(slug, ep)
   if (!data) throw Error("Empty response!")
   return streamParser.GetStreamLinks("MonosChinos", "monoschinos", { data }, onlyInternal)
 }

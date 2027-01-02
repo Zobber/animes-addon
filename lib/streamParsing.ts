@@ -326,26 +326,43 @@ function GetMP4UploadLink(url: string): Promise<string> {
   })
 }
 
+//Linear <script> body extractor on bounded input: avoids running cheerio/parse5/domutils over untrusted hoster HTML
+function ExtractScriptBodies(html: string): string[] {
+  const text = LimitParseInput(html), lower = text.toLowerCase(), bodies: string[] = []
+  let from = 0
+  while (bodies.length < 64) {
+    const open = lower.indexOf("<script", from)
+    if (open === -1) break
+    const gt = text.indexOf(">", open + 7)
+    if (gt === -1) break
+    const close = lower.indexOf("</script", gt + 1)
+    if (close === -1) break
+    bodies.push(text.slice(gt + 1, close))
+    from = close + 9
+  }
+  return bodies
+}
+
 //Translated from https://github.com/mhdzumair/mediaflow-proxy/blob/main/mediaflow_proxy/extractors/uqload.py
 function GetUqloadLink(url: string): Promise<string> {
   return fetchPromise(url, { headers: HTML_HEADERS }).then((data) => {
-    const $ = cheerio.load(data)
     let streamURL: string | null = findFirstUrl(data, [
       /sources?\s*:\s*\[\s*["'](https?:\/\/[^"']+)["']/i,
       /sources?\s*:\s*\[\s*\{[^}]{0,512}(?:file|src)\s*:\s*["'](https?:\/\/[^"']+)["']/i,
     ])
 
     if (!streamURL) {
-      $("script").each((_, script) => {
-        if (streamURL || !unpacker.detect($(script).text())) return
+      for (const body of ExtractScriptBodies(data)) {
+        if (!unpacker.detect(body)) continue
         try {
-          const unpacked = unpacker.unpack($(script).text())
+          const unpacked = unpacker.unpack(body)
           streamURL = findFirstUrl(unpacked, [
             /sources?\s*:\s*\[\s*["'](https?:\/\/[^"']+)["']/i,
             /sources?\s*:\s*\[\s*\{[^}]{0,512}(?:file|src)\s*:\s*["'](https?:\/\/[^"']+)["']/i,
           ])
-        } catch (err) { }
-      })
+          if (streamURL) break
+        } catch { }
+      }
     }
     return isLikelyVideoUrl(streamURL) ? streamURL : Promise.reject("No video link")
   })

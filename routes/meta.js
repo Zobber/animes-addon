@@ -64,7 +64,7 @@ function HandleMetaRequest(req, res) { //always ends the response, so no next() 
         if (animeMeta) {
           const safe = SanitizeMeta(animeMeta)
           res.header('Cache-Control', MetaCache(safe))
-          res.json({ meta: safe, message: `Got ${source.label} metadata from another source!` })
+          res.json({ meta: safe, message: `Got ${source.label} metadata from another source!`, ...Validate.HealthNotice(res.locals.config) })
         } else {
           res.header('Cache-Control', CLIENT_CACHE.failure)
           res.status(404).json({ meta: {}, message: `Failed getting ${source.label} info` })
@@ -126,7 +126,7 @@ function HandleMetaRequest(req, res) { //always ends the response, so no next() 
       })
     }).catch((err) => {
       console.error('\x1b[31mFailed on metadata search because:\x1b[39m ' + err)
-      if (!res.headersSent && err.message !== "Got an AnimeFLV ID/slug") {
+      if (!res.headersSent) {
         res.header('Cache-Control', CLIENT_CACHE.failure)
         res.json({ meta: {}, message: "Failed getting media info" });
       }

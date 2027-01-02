@@ -44,7 +44,9 @@ export function IsCloudflareIp(ip: string | undefined): boolean {
   return false
 }
 
-export function ClientIp(req: Pick<Request, "ip"> & { headers?: Request["headers"] }, trustCloudflare = Boolean(process.env.VERCEL)): string {
+const trustCloudflareDefault = (): boolean => Boolean(process.env.VERCEL) || /^(?:1|true)$/i.test((process.env.TRUST_CLOUDFLARE || "").trim())
+
+export function ClientIp(req: Pick<Request, "ip"> & { headers?: Request["headers"] }, trustCloudflare = trustCloudflareDefault()): string {
   const peer = normalizeIp(req.ip || "")
   if (trustCloudflare && IsCloudflareIp(peer)) {
     const raw = req.headers?.["cf-connecting-ip"]
@@ -71,7 +73,7 @@ const posEnv = (raw: string | undefined, fallback: number): number => {
 }
 
 export function RateLimit({ perMinute = posEnv(process.env.RATE_LIMIT_PER_MIN, 120), perSecond = posEnv(process.env.RATE_LIMIT_PER_SEC, 20),
-  skip = () => false, cost = () => 1, now = Date.now, trustCloudflare = Boolean(process.env.VERCEL) }: RateLimitOptions = {}) {
+  skip = () => false, cost = () => 1, now = Date.now, trustCloudflare = trustCloudflareDefault() }: RateLimitOptions = {}) {
   const buckets: [size: number, perMs: number][] = [[perMinute, perMinute / 60000], [perSecond, perSecond / 1000]]
   const clients = new Map<string, { tokens: number[], time: number }>() //ip -> tokens left in each bucket, last refill
   return function (req: Request, res: Response, next: NextFunction) {

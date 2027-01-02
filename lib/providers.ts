@@ -119,7 +119,6 @@ export const REGISTRY = [
 export type ProviderKey = typeof REGISTRY[number]["key"]
 export const PROVIDER_LIST: readonly ProviderDef[] = REGISTRY
 export const PROVIDER_KEYS: readonly ProviderKey[] = REGISTRY.map((p) => p.key)
-export const IsProviderKey = (key: string): key is ProviderKey => (PROVIDER_KEYS as readonly string[]).includes(key)
 export const GetProvider = (key: string): ProviderDef | undefined => PROVIDER_LIST.find((p) => p.key === key)
 //the sources that are off unless the config asks for them ("sources=jkanime")
 export const OPT_IN_KEYS: readonly ProviderKey[] = REGISTRY.filter((p) => !p.defaultActive).map((p) => p.key)

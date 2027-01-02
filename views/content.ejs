@@ -16,6 +16,8 @@
   //Fork: rows follow the source order (the user's, else the learned default); inert rows always go last
   const rowOrder = order.concat(PROVIDERS.map((x) => x.k).filter((k) => !order.includes(k)))
   const shown = rowOrder.map((k) => PROVIDERS.find((x) => x.k === k)).filter((x) => !unavailable.includes(x.k)).concat(PROVIDERS.filter((x) => unavailable.includes(x.k)))
+  const serverDefaultOrder = ((typeof defaultOrder !== 'undefined' && Array.isArray(defaultOrder)) ? defaultOrder : order)
+    .concat(PROVIDERS.map((x) => x.k)).filter((k, i, all) => all.indexOf(k) === i && !unavailable.includes(k))
   const activeCount = shown.filter((x) => !unavailable.includes(x.k)).length
   //Fork: values written raw into the script element below: JSON with "<" and the JS line separators escaped, so no
   //string can close the script element or break the literal
@@ -31,7 +33,7 @@
     <% shown.forEach((pr, i) => { const p = status?.providers?.[pr.k] %>
     <% const blocked = unavailable.includes(pr.k) %>
     <% const pausedByHealth = !blocked && healthOff.includes(pr.k) && !keepProviders.includes(pr.k) %>
-    <div class="row<%= blocked ? ' blocked' : '' %>" data-provider="<%= pr.k %>"<% if (blocked) { %> data-blocked<% } %>>
+    <div class="row<%= blocked ? ' blocked' : '' %>" data-provider="<%= pr.k %>" data-name="<%= pr.n %>"<% if (blocked) { %> data-blocked<% } %>>
       <span class="pos" data-pos aria-hidden="true"><%= blocked ? '–' : '#' + (i + 1) %></span>
       <label class="name" for="on-<%= pr.k %>"><input type="checkbox" role="switch" id="on-<%= pr.k %>" data-key="<%= pr.k %>"<%- blocked ? ' disabled aria-disabled="true"' : (off.includes(pr.k) ? '' : ' checked') %>><%= pr.n %></label>
       <label class="opt" for="air-<%= pr.k %>"><input type="checkbox" id="air-<%= pr.k %>" data-key="<%= pr.k %>"<%- blocked ? ' disabled aria-disabled="true"' : (onAir.includes(pr.k) ? ' checked' : '') %>><span data-i18n="onAir">On Air</span></label>
@@ -104,7 +106,7 @@
     var keepSources = <%- js(keepSources) %> //opt-in sources already in this URL stay there
     var keepProviders = <%- js(keepProviders) %> //providers= overrides already in this URL stay there
     var keepDisabledExtra = <%- js(keepDisabledExtra) %> //URL-only disabled entries (e.g. apotoxin) stay there
-    var initialOrder = <%- js(shown.filter((x) => !unavailable.includes(x.k)).map((x) => x.k)) %>
+    var initialOrder = <%- js(serverDefaultOrder) %>
     var url = $('manifest_url'), link = $('installLink')
     var ordered = <%- js(orderChosen) %> //the order goes into the URL only once chosen; until then the server's default applies
     var live = function () { return [].slice.call(document.querySelectorAll('[data-provider]:not([data-blocked])')) }
@@ -155,6 +157,11 @@
         checkedAt: 'Status checked at ',
         notChecked: 'Status not checked yet',
         resetDone: 'Settings reset to defaults',
+        priorityFmt: function (name) { return name + ' priority' },
+        moveUpFmt: function (name) { return 'Move ' + name + ' up' },
+        moveDownFmt: function (name) { return 'Move ' + name + ' down' },
+        cantMoveUpFmt: function (name) { return name + ' cannot be moved up' },
+        cantMoveDownFmt: function (name) { return name + ' cannot be moved down' },
         movedFmt: function (name, pos, total) { return name + ' is now number ' + pos + ' of ' + total },
         testOk: function (total, onAirN) { return '✓ Manifest OK · ' + total + ' catalogues active' + (onAirN ? ' (' + onAirN + ' On Air)' : '') },
         testFail: function (msg) { return '✕ Manifest test failed: ' + msg }
@@ -203,6 +210,11 @@
         checkedAt: 'Estado comprobado a las ',
         notChecked: 'Estado aún no comprobado',
         resetDone: 'Ajustes restablecidos por defecto',
+        priorityFmt: function (name) { return 'Prioridad de ' + name },
+        moveUpFmt: function (name) { return 'Subir ' + name },
+        moveDownFmt: function (name) { return 'Bajar ' + name },
+        cantMoveUpFmt: function (name) { return name + ' no se puede subir' },
+        cantMoveDownFmt: function (name) { return name + ' no se puede bajar' },
         movedFmt: function (name, pos, total) { return name + ' ahora es el número ' + pos + ' de ' + total },
         testOk: function (total, onAirN) { return '✓ Manifest válido · ' + total + ' catálogos activos' + (onAirN ? ' (' + onAirN + ' en emisión)' : '') },
         testFail: function (msg) { return '✕ Error al probar el manifest: ' + msg }
@@ -270,7 +282,10 @@
           return
         }
         if (!p) {
-          if (st.classList.contains('unknown')) lb.textContent = lastStatus === false ? tr('unknown') : tr('checking')
+          if (st.classList.contains('online')) lb.textContent = tr('online')
+          else if (st.classList.contains('degraded')) lb.textContent = tr('degraded')
+          else if (st.classList.contains('offline')) lb.textContent = tr('offline')
+          else if (st.classList.contains('unknown')) lb.textContent = lastStatus === false ? tr('unknown') : tr('checking')
           return
         }
         var down = p.state === 'down', deg = p.state === 'degraded'
@@ -292,6 +307,18 @@
         if (typeof txt === 'string' && txt) el.textContent = txt
       })
       $('maxResults').placeholder = tr('maxPlaceholder')
+      document.querySelectorAll('[data-provider]').forEach(function (r) {
+        var name = r.dataset.name || r.dataset.provider || ''
+        var grp = r.querySelector('.mv'), up = r.querySelector('.mvb:first-child'), dn = r.querySelector('.mvb:last-child')
+        if (grp) grp.setAttribute('aria-label', tr('priorityFmt')(name))
+        if (r.hasAttribute('data-blocked')) {
+          if (up) up.setAttribute('aria-label', tr('cantMoveUpFmt')(name))
+          if (dn) dn.setAttribute('aria-label', tr('cantMoveDownFmt')(name))
+        } else {
+          if (up) up.setAttribute('aria-label', tr('moveUpFmt')(name))
+          if (dn) dn.setAttribute('aria-label', tr('moveDownFmt')(name))
+        }
+      })
       Object.keys(cooldowns).forEach(refreshCooldownLabel)
       var existingTime = $('checked')
       formatChecked(lastStatus && lastStatus.checkedAt ? lastStatus.checkedAt : (existingTime && existingTime.getAttribute('datetime')))
@@ -322,8 +349,11 @@
       var h = $('hosters').value.replace(/[^A-Za-z0-9.,\- ]/g, '').trim()
       if (h) q.append('hosters', h)
       if ($('audio').value) q.append('audio', $('audio').value)
-      var m = parseInt($('maxResults').value, 10)
-      if (m >= 1) q.append('maxResults', Math.min(m, 30))
+      var rawMax = $('maxResults').value.trim()
+      if (/^\d{1,6}$/.test(rawMax)) {
+        var m = Number(rawMax)
+        if (m >= 1) q.append('maxResults', Math.min(m, 30))
+      }
       $('noSources').hidden = off.length < list.length //only when every source we can switch is off
       var s = q.toString()
       $('configTooLong').hidden = s.length <= 500
